@@ -1,14 +1,14 @@
-# Blueprint Render : base PostgreSQL + API Django (Docker).
-# Plans "free" = gratuits mais limités (voir README). Pour la production :
-#   service -> plan: starter (plus de mise en veille) ; base -> plan: basic-256mb (n'expire pas).
+# Blueprint Render : PostgreSQL + Django REST + React Vite
+
 databases:
   - name: auth-db
-    region: frankfurt          # même région que le service ; choisissez la plus proche de vos utilisateurs
+    region: frankfurt
     plan: free
     databaseName: auth
     user: auth
 
 services:
+  # Backend Django REST
   - type: web
     name: auth-api
     runtime: docker
@@ -23,7 +23,7 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_ALLOWED_HOSTS
-        value: ".onrender.com"          # ajoutez votre domaine perso si vous en avez un
+        value: ".onrender.com"
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
         value: "https://*.onrender.com"
       - key: AUDIT_IP_HEADER
@@ -31,23 +31,46 @@ services:
       - key: WEB_CONCURRENCY
         value: "2"
       - key: POSTGRES_DB
-        fromDatabase: { name: auth-db, property: database }
+        fromDatabase:
+          name: auth-db
+          property: database
       - key: POSTGRES_USER
-        fromDatabase: { name: auth-db, property: user }
+        fromDatabase:
+          name: auth-db
+          property: user
       - key: POSTGRES_PASSWORD
-        fromDatabase: { name: auth-db, property: password }
+        fromDatabase:
+          name: auth-db
+          property: password
       - key: POSTGRES_HOST
-        fromDatabase: { name: auth-db, property: host }
+        fromDatabase:
+          name: auth-db
+          property: host
       - key: POSTGRES_PORT
-        fromDatabase: { name: auth-db, property: port }
-      # À saisir dans le tableau de bord Render (jamais dans Git) :
-      - key: FRONTEND_URL            # ex. https://mon-app.vercel.app (sans "/" final)
+        fromDatabase:
+          name: auth-db
+          property: port
+      - key: FRONTEND_URL
         sync: false
-      - key: CORS_ALLOWED_ORIGINS    # idem
+      - key: CORS_ALLOWED_ORIGINS
         sync: false
       - key: DJANGO_SUPERUSER_EMAIL
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
-      - key: EMAIL_BACKEND           # laissez vide tant que SMTP n'est pas configuré (emails dans les logs)
+      - key: EMAIL_BACKEND
         value: django.core.mail.backends.console.EmailBackend
+
+  # Frontend React + Vite
+  - type: web
+    name: auth-web
+    runtime: static
+    buildCommand: cd web && npm ci && npm run build
+    staticPublishPath: ./web/dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://auth-api-d9y6.onrender.com/api/v1
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
