@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Auth App",
+    "slug": "auth-app",
+    "scheme": "authapp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.votrenom.authapp"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo/logo.png",
+          "backgroundColor": "#0b3017",
+          "imageWidth": 220
+        }
+      ]
+    ]
+  }
+}

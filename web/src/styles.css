@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f3f4f6; color: #111827; }
+.card { max-width: 380px; margin: 8vh auto; padding: 24px; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 12px; }
+.card.wide { max-width: 560px; }
+.card header { display: flex; justify-content: space-between; align-items: center; }
+.card form { display: flex; flex-direction: column; gap: 10px; }
+h1, h2 { margin: 0; }
+h2 { font-size: 1.05rem; margin-top: 12px; }
+input { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; }
+button { padding: 10px 14px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 1rem; cursor: pointer; }
+button:disabled { opacity: .6; }
+button.secondary { background: #e5e7eb; color: #111827; }
+button.link { background: none; color: #2563eb; padding: 0; text-decoration: underline; }
+.error { color: #b91c1c; white-space: pre-line; margin: 0; }
+.ok { color: #047857; margin: 0; }
+.center { text-align: center; margin-top: 20vh; }
+.card.xwide { max-width: 1100px; }
+.nav { display: flex; gap: 12px; align-items: center; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+th { background: #f9fafb; white-space: nowrap; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters input, .filters select { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: .9rem; }
+.filters button { padding: 8px 12px; font-size: .9rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stats div { background: #f9fafb; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }
+.stats strong { font-size: 1.3rem; }
+.stats .warn { background: #fef2f2; color: #b91c1c; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
