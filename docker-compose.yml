@@ -1,22 +1,35 @@
+
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: auth
       POSTGRES_USER: auth
       POSTGRES_PASSWORD: auth
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   backend:
     build: ./backend
+    restart: unless-stopped
     env_file: ./backend/.env
     environment:
       POSTGRES_DB: auth
       POSTGRES_USER: auth
       POSTGRES_PASSWORD: auth
       POSTGRES_HOST: db
-    depends_on: [db]
+      POSTGRES_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
+
 volumes:
   pgdata:

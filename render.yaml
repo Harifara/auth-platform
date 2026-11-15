@@ -50,4 +50,4 @@ services:
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       - key: EMAIL_BACKEND           # laissez vide tant que SMTP n'est pas configuré (emails dans les logs)
-        sync: false
+        value: django.core.mail.backends.console.EmailBackend
