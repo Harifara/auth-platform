@@ -5,3 +5,13 @@ __pycache__
 db.sqlite3
 staticfiles
 .venv
+
+# Backup files
+*.backup
+*.bak
+*.old
+
+# Expo local files
+.expo/
+web-build/
+dist/

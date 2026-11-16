@@ -1,5 +1,7 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+﻿import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./AuthContext.jsx";
+import AppLayout from "./components/AppLayout.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Profile from "./pages/Profile.jsx";
@@ -9,29 +11,48 @@ import VerifyEmail from "./pages/VerifyEmail.jsx";
 import Activity from "./pages/Activity.jsx";
 import AuditLog from "./pages/AuditLog.jsx";
 
-function Private({ children }) {
+function Private() {
   const { user, loading } = useAuth();
-  if (loading) return <p className="center">Chargement…</p>;
-  return user ? children : <Navigate to="/login" replace />;
-}
-
-function AdminOnly({ children }) {
-  const { user } = useAuth();
-  return user?.role === "admin" ? children : <Navigate to="/" replace />;
+  if (loading) return <p className="center">Chargement...</p>;
+  return user ? <AppLayout /> : <Navigate to="/login" replace />;
 }
 
 function Public({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <p className="center">Chargement…</p>;
+  if (loading) return <p className="center">Chargement...</p>;
   return user ? <Navigate to="/" replace /> : children;
+}
+
+function ApprovedOnly() {
+  const { user } = useAuth();
+  return user?.account_status === "approved"
+    ? <Outlet />
+    : <Navigate to="/" replace />;
+}
+
+function AdminOnly() {
+  const { user } = useAuth();
+  return user?.role === "admin"
+    ? <Outlet />
+    : <Navigate to="/" replace />;
 }
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Private><Profile /></Private>} />
-      <Route path="/activity" element={<Private><Activity /></Private>} />
-      <Route path="/audit" element={<Private><AdminOnly><AuditLog /></AdminOnly></Private>} />
+      <Route element={<Private />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/profile" element={<Profile />} />
+
+        <Route element={<ApprovedOnly />}>
+          <Route path="/activity" element={<Activity />} />
+
+          <Route element={<AdminOnly />}>
+            <Route path="/audit" element={<AuditLog />} />
+          </Route>
+        </Route>
+      </Route>
+
       <Route path="/login" element={<Public><Login /></Public>} />
       <Route path="/register" element={<Public><Register /></Public>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />

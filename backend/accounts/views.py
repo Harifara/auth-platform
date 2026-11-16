@@ -1,13 +1,19 @@
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
+from django.contrib.auth.models import Group, Permission
+from django.db import transaction
+
+from .permissions import IsSuperAdmin
 from rest_framework import generics, status
 from rest_framework.exceptions import AuthenticationFailed
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -17,6 +23,12 @@ from audit.models import AuditLog
 from audit.services import record
 
 from . import serializers as s
+from .permissions import (
+    CanAccessOwnAccount,
+    IsApprovedAccount,
+    IsApprovedAdmin,
+    CanManageTargetUser,
+)
 from .services import (
     read_verification_token,
     revoke_all_tokens,
@@ -39,9 +51,15 @@ class RegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+
         record(request, A.REGISTER, user=user)
         send_verification_email(user)
-        data = {"user": s.UserSerializer(user).data, **tokens_for_user(user)}
+
+        data = {
+            "user": s.UserSerializer(user).data,
+            **tokens_for_user(user),
+        }
+
         return Response(data, status=status.HTTP_201_CREATED)
 
 
@@ -52,16 +70,32 @@ class LoginView(TokenObtainPairView):
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         email = str(request.data.get("email", "")).strip().lower()
+
         try:
             serializer.is_valid(raise_exception=True)
+
         except AuthenticationFailed:
             known = User.objects.filter(email__iexact=email).first()
-            record(request, A.LOGIN_FAILED, user=known, email=email, success=False, reason="bad_credentials")
+
+            record(
+                request,
+                A.LOGIN_FAILED,
+                user=known,
+                email=email,
+                success=False,
+                reason="bad_credentials",
+            )
             raise
+
         except TokenError as e:
             raise InvalidToken(e.args[0])
+
         record(request, A.LOGIN_SUCCESS, user=serializer.user)
-        return Response(serializer.validated_data, status=status.HTTP_200_OK)
+
+        return Response(
+            serializer.validated_data,
+            status=status.HTTP_200_OK,
+        )
 
 
 class LogoutView(APIView):
@@ -73,38 +107,89 @@ class LogoutView(APIView):
     def post(self, request):
         serializer = s.LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         try:
             refresh = RefreshToken(serializer.validated_data["refresh"])
-            user = User.objects.filter(pk=refresh[jwt_settings.USER_ID_CLAIM]).first()
+
+            user = User.objects.filter(
+                pk=refresh[jwt_settings.USER_ID_CLAIM]
+            ).first()
+
             refresh.blacklist()
+
             record(request, A.LOGOUT, user=user)
+
         except TokenError:
             pass
+
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MeView(generics.RetrieveUpdateAPIView):
     serializer_class = s.UserSerializer
-    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.request.method in ("GET", "PATCH", "HEAD", "OPTIONS"):
+            return [CanAccessOwnAccount()]
+
+        return [IsApprovedAccount()]
 
     def get_object(self):
         return self.request.user
 
+    def partial_update(self, request, *args, **kwargs):
+        if request.user.account_status == User.AccountStatus.PENDING:
+            serializer = self.get_serializer(
+                request.user,
+                data=request.data,
+                partial=True,
+            )
+            serializer.is_valid(raise_exception=True)
+
+            protected_fields = {"role", "account_status"}
+
+            if set(request.data.keys()).issubset(protected_fields):
+                return Response(serializer.data)
+
+            return Response(
+                {
+                    "detail": (
+                        "Votre compte est en attente d'approbation. "
+                        "Vous ne pouvez pas modifier votre profil."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        return super().partial_update(request, *args, **kwargs)
+
     def perform_update(self, serializer):
         serializer.save()
-        # On journalise les champs modifiés, jamais leurs valeurs.
-        record(self.request, A.PROFILE_UPDATE, fields=sorted(serializer.validated_data.keys()))
 
-
+        record(
+            self.request,
+            A.PROFILE_UPDATE,
+            fields=sorted(serializer.validated_data.keys()),
+        )
 class ChangePasswordView(APIView):
+    permission_classes = [CanAccessOwnAccount]
+
     def post(self, request):
-        serializer = s.ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer = s.ChangePasswordSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+
         serializer.is_valid(raise_exception=True)
+
         user = request.user
         user.set_password(serializer.validated_data["new_password"])
         user.save(update_fields=["password"])
+
         revoke_all_tokens(user)
+
         record(request, A.PASSWORD_CHANGE, user=user)
+
         return Response(tokens_for_user(user))
 
 
@@ -116,13 +201,28 @@ class PasswordResetRequestView(APIView):
     def post(self, request):
         serializer = s.PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         email = serializer.validated_data["email"]
-        user = User.objects.filter(email__iexact=email, is_active=True).first()
-        record(request, A.PASSWORD_RESET_REQUEST, user=user, email=email.lower(), account_found=bool(user))
+
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=True,
+        ).first()
+
+        record(
+            request,
+            A.PASSWORD_RESET_REQUEST,
+            user=user,
+            email=email.lower(),
+            account_found=bool(user),
+        )
+
         if user:
             send_password_reset_email(user)
-        # Réponse identique que le compte existe ou non (anti-énumération).
-        return Response({"detail": "Si ce compte existe, un email a été envoyé."})
+
+        return Response({
+            "detail": "Si ce compte existe, un email a Ã©tÃ© envoyÃ©."
+        })
 
 
 class PasswordResetConfirmView(APIView):
@@ -133,19 +233,47 @@ class PasswordResetConfirmView(APIView):
     def post(self, request):
         serializer = s.PasswordResetConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         d = serializer.validated_data
+
         try:
-            user = User.objects.get(pk=force_str(urlsafe_base64_decode(d["uid"])))
-        except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+            user = User.objects.get(
+                pk=force_str(urlsafe_base64_decode(d["uid"]))
+            )
+
+        except (
+            User.DoesNotExist,
+            ValueError,
+            TypeError,
+            OverflowError,
+        ):
             user = None
-        if user is None or not default_token_generator.check_token(user, d["token"]):
-            record(request, A.PASSWORD_RESET_CONFIRM, user=user, success=False, reason="invalid_link")
-            return Response({"detail": "Lien invalide ou expiré."}, status=400)
+
+        if user is None or not default_token_generator.check_token(
+            user,
+            d["token"],
+        ):
+            record(
+                request,
+                A.PASSWORD_RESET_CONFIRM,
+                user=user,
+                success=False,
+                reason="invalid_link",
+            )
+
+            return Response(
+                {"detail": "Lien invalide ou expirÃ©."},
+                status=400,
+            )
+
         user.set_password(d["new_password"])
         user.save(update_fields=["password"])
+
         revoke_all_tokens(user)
+
         record(request, A.PASSWORD_RESET_CONFIRM, user=user)
-        return Response({"detail": "Mot de passe mis à jour."})
+
+        return Response({"detail": "Mot de passe mis Ã  jour."})
 
 
 class VerifyEmailView(APIView):
@@ -156,22 +284,229 @@ class VerifyEmailView(APIView):
     def post(self, request):
         serializer = s.VerifyEmailSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         try:
-            uid = read_verification_token(serializer.validated_data["token"])
+            uid = read_verification_token(
+                serializer.validated_data["token"]
+            )
+
         except signing.BadSignature:
-            return Response({"detail": "Lien invalide ou expiré."}, status=400)
+            return Response(
+                {"detail": "Lien invalide ou expirÃ©."},
+                status=400,
+            )
+
         user = User.objects.filter(pk=uid).first()
+
         if user:
             user.is_email_verified = True
             user.save(update_fields=["is_email_verified"])
+
             record(request, A.EMAIL_VERIFIED, user=user)
-        return Response({"detail": "Email confirmé."})
+
+        return Response({"detail": "Email confirmÃ©."})
 
 
 class ResendVerificationView(APIView):
+    permission_classes = [CanAccessOwnAccount]
     throttle_scope = "email"
 
     def post(self, request):
         if not request.user.is_email_verified:
             send_verification_email(request.user)
+
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdminUserListView(generics.ListAPIView):
+    """
+    Liste tous les comptes pour les administrateurs approuvÃ©s.
+    """
+
+    serializer_class = s.AdminUserListSerializer
+    permission_classes = [IsApprovedAdmin]
+
+    def get_queryset(self):
+        return User.objects.all().order_by("-date_joined")
+
+
+class AdminUserDetailView(generics.RetrieveUpdateAPIView):
+    """
+    Consultation : administrateur et superadministrateur.
+    Modification : superadministrateur ou administrateur
+    sur un compte ayant le rÃ´le USER uniquement.
+    """
+
+    serializer_class = s.AdminUserUpdateSerializer
+
+    def get_permissions(self):
+        if self.request.method in ("GET", "HEAD", "OPTIONS"):
+            return [IsApprovedAdmin()]
+
+        return [CanManageTargetUser()]
+
+    def get_queryset(self):
+        return User.objects.all()
+
+    def perform_update(self, serializer):
+        target = self.get_object()
+        changed_fields = sorted(serializer.validated_data.keys())
+
+        serializer.save()
+
+        record(
+            self.request,
+            "user.updated",
+            target_user_id=str(target.pk),
+            target_email=target.email,
+            target_role=target.role,
+            changed_fields=changed_fields,
+        )
+
+# ============================================================
+# GESTION DES GROUPES ET PERMISSIONS
+# SUPERADMINISTRATEUR UNIQUEMENT
+# ============================================================
+
+from django.contrib.auth.models import Group, Permission
+from django.db import transaction
+
+from .permissions import IsSuperAdmin
+
+
+class AdminPermissionListView(generics.ListAPIView):
+    """
+    Liste des permissions Django disponibles.
+    RÃ©servÃ©e au superadministrateur.
+    """
+
+    serializer_class = s.PermissionSerializer
+    permission_classes = [IsSuperAdmin]
+
+    def get_queryset(self):
+        return s.assignable_permissions().select_related(
+            "content_type"
+        ).order_by(
+            "content_type__app_label",
+            "content_type__model",
+            "codename",
+        )
+
+
+class AdminGroupListCreateView(generics.ListCreateAPIView):
+    """
+    Consultation et crÃ©ation des groupes.
+    RÃ©servÃ©es au superadministrateur.
+    """
+
+    permission_classes = [IsSuperAdmin]
+
+    def get_queryset(self):
+        return Group.objects.prefetch_related(
+            "permissions__content_type"
+        ).order_by("name")
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return s.GroupWriteSerializer
+
+        return s.GroupSerializer
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            group = serializer.save()
+
+            record(
+                self.request,
+                "group.created",
+                target_group_id=group.pk,
+                target_group_name=group.name,
+                permission_ids=list(
+                    group.permissions.values_list("id", flat=True)
+                ),
+            )
+
+
+class AdminGroupDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """
+    Consultation, modification et suppression d'un groupe.
+    RÃ©servÃ©es au superadministrateur.
+    """
+
+    permission_classes = [IsSuperAdmin]
+
+    def get_queryset(self):
+        return Group.objects.prefetch_related(
+            "permissions__content_type"
+        )
+
+    def get_serializer_class(self):
+        if self.request.method in ("PUT", "PATCH"):
+            return s.GroupWriteSerializer
+
+        return s.GroupSerializer
+
+    def perform_update(self, serializer):
+        with transaction.atomic():
+            group = serializer.save()
+
+            record(
+                self.request,
+                "group.updated",
+                target_group_id=group.pk,
+                target_group_name=group.name,
+                permission_ids=list(
+                    group.permissions.values_list("id", flat=True)
+                ),
+            )
+
+    def perform_destroy(self, instance):
+        group_id = instance.pk
+        group_name = instance.name
+
+        with transaction.atomic():
+            record(
+                self.request,
+                "group.deleted",
+                target_group_id=group_id,
+                target_group_name=group_name,
+            )
+
+            instance.delete()
+
+
+class AdminUserAccessControlView(generics.RetrieveUpdateAPIView):
+    """
+    Consultation et attribution des groupes et permissions
+    individuelles d'un utilisateur.
+
+    RÃ©servÃ©es au superadministrateur.
+    """
+
+    serializer_class = s.UserAccessControlSerializer
+    permission_classes = [IsSuperAdmin]
+
+    def get_queryset(self):
+        return User.objects.prefetch_related(
+            "groups",
+            "user_permissions",
+        )
+
+    def perform_update(self, serializer):
+        target = self.get_object()
+
+        with transaction.atomic():
+            user = serializer.save()
+
+            record(
+                self.request,
+                "user.permissions_updated",
+                target_user_id=str(user.pk),
+                target_email=user.email,
+                group_ids=list(
+                    user.groups.values_list("id", flat=True)
+                ),
+                permission_ids=list(
+                    user.user_permissions.values_list("id", flat=True)
+                ),
+            )

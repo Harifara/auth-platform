@@ -8,15 +8,54 @@ export default function Activity() {
   const { data, error, loading } = useAudit("/audit/me/", {}, page, 15);
 
   return (
-    <div className="card xwide">
-      <header>
-        <h1>Mon activité</h1>
-        <Link to="/">← Profil</Link>
+    <div className="activity-page">
+      <header className="page-header">
+        <div>
+          <span className="page-eyebrow">SÉCURITÉ ET TRAÇABILITÉ</span>
+          <h1>Mon activité</h1>
+          <p>
+            Consultez l'historique de vos connexions et des actions effectuées
+            sur votre compte.
+          </p>
+        </div>
+
+        <Link to="/profile" className="secondary activity-profile-link">
+          Mon profil
+        </Link>
       </header>
-      <p>Connexions et actions récentes sur votre compte. Si vous ne reconnaissez pas une entrée, changez votre mot de passe.</p>
-      {error && <p className="error">{error}</p>}
-      {loading && !data ? <p>Chargement…</p> : data && <AuditTable rows={data.results} showUser={false} />}
-      <Pager data={data} page={page} setPage={setPage} />
+
+      <section className="activity-security-note">
+        <span className="activity-note-icon">i</span>
+        <div>
+          <strong>Surveillez votre activité</strong>
+          <p>
+            Si vous repérez une connexion ou une action que vous ne reconnaissez
+            pas, modifiez immédiatement votre mot de passe.
+          </p>
+        </div>
+      </section>
+
+      <section className="panel activity-panel">
+        <div className="activity-panel-heading">
+          <div>
+            <h2>Historique des activités</h2>
+            <p>Les événements récents associés à votre compte.</p>
+          </div>
+          <span className="activity-count">
+            {data ? `${data.count} événement(s)` : "Historique"}
+          </span>
+        </div>
+
+        {error && <div className="form-alert error">{error}</div>}
+
+        {loading && !data ? (
+          <div className="activity-loading">Chargement de votre historique...</div>
+        ) : data ? (
+          <AuditTable rows={data.results || []} showUser={false} />
+        ) : null}
+
+        <Pager data={data} page={page} setPage={setPage} />
+      </section>
     </div>
   );
 }

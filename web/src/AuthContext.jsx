@@ -1,4 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+﻿import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { api, tokenStore } from "./api.js";
 
 const Ctx = createContext(null);
@@ -10,40 +16,91 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const onLogout = () => setUser(null);
+
     window.addEventListener("auth:logout", onLogout);
+
     if (tokenStore.get()) {
-      api("/auth/me/").then(setUser).catch(() => setUser(null)).finally(() => setLoading(false));
+      api("/auth/me/")
+        .then(setUser)
+        .catch(() => setUser(null))
+        .finally(() => setLoading(false));
     } else {
       setLoading(false);
     }
+
     return () => window.removeEventListener("auth:logout", onLogout);
   }, []);
 
   const login = useCallback(async (email, password) => {
-    const d = await api("/auth/login/", { method: "POST", body: { email, password }, auth: false });
-    tokenStore.set({ access: d.access, refresh: d.refresh });
+    const d = await api("/auth/login/", {
+      method: "POST",
+      body: { email, password },
+      auth: false,
+    });
+
+    tokenStore.set({
+      access: d.access,
+      refresh: d.refresh,
+    });
+
     setUser(d.user);
   }, []);
 
   const register = useCallback(async (payload) => {
-    const d = await api("/auth/register/", { method: "POST", body: payload, auth: false });
-    tokenStore.set({ access: d.access, refresh: d.refresh });
+    const d = await api("/auth/register/", {
+      method: "POST",
+      body: payload,
+      auth: false,
+    });
+
+    tokenStore.set({
+      access: d.access,
+      refresh: d.refresh,
+    });
+
     setUser(d.user);
   }, []);
 
   const logout = useCallback(async () => {
     const t = tokenStore.get();
-    try { if (t?.refresh) await api("/auth/logout/", { method: "POST", body: { refresh: t.refresh }, auth: false }); } catch {}
-    tokenStore.clear();
-    setUser(null);
+    let serverRevoked = true;
+
+    try {
+      if (t?.refresh) {
+        await api("/auth/logout/", {
+          method: "POST",
+          body: { refresh: t.refresh },
+          auth: false,
+        });
+      }
+    } catch {
+      serverRevoked = false;
+    } finally {
+      tokenStore.clear();
+      setUser(null);
+    }
+
+    return { serverRevoked };
   }, []);
 
   const updateProfile = useCallback(async (patch) => {
-    setUser(await api("/auth/me/", { method: "PATCH", body: patch }));
+    setUser(await api("/auth/me/", {
+      method: "PATCH",
+      body: patch,
+    }));
   }, []);
 
   return (
-    <Ctx.Provider value={{ user, loading, login, register, logout, updateProfile }}>
+    <Ctx.Provider
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        logout,
+        updateProfile,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );
