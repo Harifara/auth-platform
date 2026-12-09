@@ -121,7 +121,7 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
       const candidateList = rows(candidateResponse);
       setMembers(memberList);
       setRoles(roleList);
-      setMemberCandidates(candidateList.filter((candidate) => !memberList.some((member) => String(member.user_id) === String(candidate.id))));
+      setMemberCandidates(candidateList);
       setInviteRole(roleList.find((item) => item.name === "Opérateur")?.id || roleList[0]?.id || "");
     } catch (e) {
       setError(e.message || "La gestion des membres est réservée aux administrateurs.");
@@ -232,6 +232,10 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
     { key: "transfer", label: "Transferts" }, { key: "adjustment", label: "Ajustements" },
   ].map((item) => ({ ...item, count: movements.filter((m) => m.movement_type === item.key).length }));
   const maxMovementCount = Math.max(1, ...movementTypes.map((item) => item.count));
+  const eligibleMemberCandidates = memberCandidates.filter(
+    (candidate) => !members.some((member) => String(member.user_id) === String(candidate.id))
+  );
+
   const pageDescriptions = {
     "Vue d'ensemble": "Indicateurs clés et état général du stock de l'organisation.",
     "Produits": "Catalogue des articles, catégories, unités et seuils minimums.",
@@ -348,11 +352,11 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
             {modal === "member" && <div className="stock-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(""); }}><section className="stock-modal" role="dialog" aria-modal="true"><div className="stock-modal-heading"><h2>Inviter un membre</h2><button className="stock-modal-close" onClick={() => setModal("")} aria-label="Fermer">×</button></div><p className="stock-muted">Choisissez un compte déjà créé, actif et affecté au service Stock de cette organisation.</p><div className="stock-form-grid">
               <select value={inviteUserId} onChange={(e) => setInviteUserId(e.target.value)}>
                 <option value="">Sélectionner un membre</option>
-                {memberCandidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.full_name || candidate.email} — {candidate.email}</option>)}
+                {eligibleMemberCandidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.full_name || candidate.email} — {candidate.email}</option>)}
               </select>
               <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}><option value="">Rôle par défaut</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
-              {!memberCandidates.length && <p className="stock-muted">Aucun compte éligible à ajouter. Vérifiez que les comptes sont approuvés et affectés à cette organisation et au service Stock.</p>}
-              <div className="stock-modal-actions"><button className="secondary" onClick={() => setModal("")}>Annuler</button><button disabled={busy || !inviteUserId || !memberCandidates.length} onClick={inviteMember}>Envoyer l'invitation</button></div>
+              {!eligibleMemberCandidates.length && <p className="stock-muted">Aucun compte éligible à ajouter. Vérifiez que les comptes sont approuvés et affectés à cette organisation et au service Stock.</p>}
+              <div className="stock-modal-actions"><button className="secondary" onClick={() => setModal("")}>Annuler</button><button disabled={busy || !inviteUserId || !eligibleMemberCandidates.length} onClick={inviteMember}>Envoyer l'invitation</button></div>
             </div></section></div>}
           </div>}
         </>
