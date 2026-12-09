@@ -38,6 +38,27 @@ const ROLE_LABELS = {
   admin: "Administrateur",
 };
 
+const SERVICE_CONFIG = {
+  finance: {
+    label: "Finance",
+    description: "Espace de travail dédié au suivi et à la gestion financière de votre organisation.",
+    status: "Les outils de gestion financière sont en cours de préparation.",
+    icon: "€",
+  },
+  hr: {
+    label: "Ressources humaines",
+    description: "Espace de travail dédié à la gestion des ressources humaines de votre organisation.",
+    status: "Les outils de gestion des ressources humaines sont en cours de préparation.",
+    icon: "♙",
+  },
+  administration: {
+    label: "Administration",
+    description: "Espace de travail dédié à l'administration de votre organisation.",
+    status: "Les outils d'administration métier sont en cours de préparation.",
+    icon: "⚙",
+  },
+};
+
 export default function Dashboard() {
   const { user } = useAuth();
 
@@ -45,20 +66,21 @@ export default function Dashboard() {
   const approved = user?.account_status === "approved";
   const emailVerified = Boolean(user?.is_email_verified);
   const canUseStock = user?.is_superuser || user?.service_code === "stock";
+  const assignedService = SERVICE_CONFIG[user?.service_code];
   if (approved && !user?.is_superuser && user?.service_code === "stock") return <Navigate to="/stock" replace />;
 
   return (
     <div className="dashboard">
       <section className="welcome-section">
         <div className="welcome-copy">
-          <span className="eyebrow">VOTRE ESPACE PERSONNEL</span>
+          <span className="eyebrow">{assignedService ? assignedService.label.toLocaleUpperCase("fr-FR") : "VOTRE ESPACE PERSONNEL"}</span>
 
           <h1>
             Bonjour, {user?.full_name || "Bienvenue"} !
           </h1>
 
           <p>
-            Retrouvez ici les informations essentielles et l'état de votre compte.
+            {assignedService ? assignedService.description : "Retrouvez ici les informations essentielles et l'état de votre compte."}
           </p>
         </div>
 
@@ -99,6 +121,18 @@ export default function Dashboard() {
           {status.className === "approved" ? "Actif" : "Information"}
         </span>
       </section>
+
+      {approved && assignedService && (
+        <section className="service-readiness-card">
+          <div className="service-readiness-icon" aria-hidden="true">{assignedService.icon}</div>
+          <div className="service-readiness-copy">
+            <span className="eyebrow">VOTRE SERVICE</span>
+            <h2>{assignedService.label}</h2>
+            <p>{assignedService.status}</p>
+          </div>
+          <span className="service-readiness-status">En préparation</span>
+        </section>
+      )}
 
       <section className="dashboard-section">
         <div className="dashboard-section-heading">
