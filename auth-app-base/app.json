@@ -1,4 +1,4 @@
-﻿{
+{
   "expo": {
     "name": "ECART",
     "slug": "auth-platform-mobile",
@@ -20,6 +20,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#0b3017",
           "imageWidth": 220
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ECART utilise vos photos pour ajouter votre photo de profil.",
+          "cameraPermission": "ECART utilise l'appareil photo pour prendre votre photo de profil.",
+          "microphonePermission": false
         }
       ]
     ],
