@@ -30,7 +30,7 @@ class ProductSerializer(OrganizationScopedSerializer):
         model = Product
         fields = (
             "id", "category", "unit", "name", "sku", "barcode", "description",
-            "product_type", "track_expiry", "purchase_price", "sale_price",
+            "product_type", "track_expiry", "purchase_price",
             "minimum_stock", "is_active", "created_at", "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at")
