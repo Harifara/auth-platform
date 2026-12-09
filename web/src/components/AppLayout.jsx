@@ -120,7 +120,7 @@ export default function AppLayout() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">A</div>
+          <img className="app-brand-logo" src="/ecart-logo.png" alt="Logo ECART" />
           <div className="brand-text">
             <strong>E.C.A.R.T</strong>
             <small>Plateforme de gestion</small>
