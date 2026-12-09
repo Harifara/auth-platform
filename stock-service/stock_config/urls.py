@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.http import JsonResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
@@ -16,7 +17,12 @@ router.register("warehouses", WarehouseViewSet, basename="warehouse")
 router.register("inventory", InventoryViewSet, basename="inventory")
 router.register("movements", StockMovementViewSet, basename="movement")
 
+def health(_request):
+    return JsonResponse({"status": "ok"})
+
+
 urlpatterns = [
+    path("health/", health),
     path("admin/", admin.site.urls),
     path("api/organizations/", include("organizations.urls")),
     path("api/v1/", include(router.urls)),

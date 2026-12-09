@@ -130,6 +130,8 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
+    # Même clé que stock-service pour la validation des JWT entre services.
+    "SIGNING_KEY": env("AUTH_JWT_SIGNING_KEY") or SECRET_KEY,
 }
 
 SPECTACULAR_SETTINGS = {
