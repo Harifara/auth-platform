@@ -211,6 +211,16 @@ a { color: var(--green-700); }
 .side-link:hover { background: rgba(255,255,255,.08); color: #fff; }
 .side-link.active { background: #166534; color: #fff; box-shadow: inset 3px 0 #86efac; }
 .side-icon { display: grid; width: 20px; place-items: center; font-size: 16px; }
+
+.service-menu { display:flex; flex-direction:column; gap:4px; }
+.service-menu-trigger { width:100%; border:0; background:transparent; text-align:left; cursor:pointer; font:inherit; }
+.service-menu-trigger.active { background:rgba(22,101,52,.32); color:#fff; }
+.service-menu-chevron { margin-left:auto; font-size:17px; }
+.service-submenu { display:flex; flex-direction:column; gap:3px; margin:2px 0 8px 18px; padding-left:12px; border-left:1px solid rgba(203,222,213,.25); }
+.service-sub-link { display:block; padding:8px 10px; border-radius:7px; color:#b9cec4; font-size:11px; text-decoration:none; }
+.service-sub-link:hover { background:rgba(255,255,255,.08); color:#fff; }
+.service-sub-link.active { background:#166534; color:#fff; font-weight:700; }
+
 .side-link.stock-sub-link { padding-left: 25px; font-size: 11px; }
 
 .sidebar-bottom { margin-top: auto; }
