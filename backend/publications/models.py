@@ -18,6 +18,7 @@ class Publication(models.Model):
     excerpt = models.CharField(max_length=320, blank=True)
     content = models.TextField()
     image_url = models.URLField(max_length=1000, blank=True)
+    media_blocks = models.JSONField(default=list, blank=True)
     category = models.CharField(max_length=80, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT, db_index=True)
     published_at = models.DateTimeField(null=True, blank=True, db_index=True)
