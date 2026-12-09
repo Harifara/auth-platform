@@ -5,8 +5,7 @@ from products.models import Category, Product, Unit
 
 class OrganizationScopedSerializer(serializers.ModelSerializer):
     def get_organization(self):
-        request = self.context["request"]
-        return request.organization
+        return self.context["request"].organization
 
 
 class CategorySerializer(OrganizationScopedSerializer):
@@ -24,28 +23,21 @@ class UnitSerializer(OrganizationScopedSerializer):
 
 
 class ProductSerializer(OrganizationScopedSerializer):
-    category = serializers.PrimaryKeyRelatedField(
-        queryset=Category.objects.none(), allow_null=True, required=False
-    )
+    category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.none(), allow_null=True, required=False)
     unit = serializers.PrimaryKeyRelatedField(queryset=Unit.objects.none())
 
     class Meta:
         model = Product
         fields = (
-            "id", "category", "unit", "name", "sku", "barcode",
-            "description", "purchase_price", "sale_price",
+            "id", "category", "unit", "name", "sku", "barcode", "description",
+            "product_type", "track_expiry", "purchase_price", "sale_price",
             "minimum_stock", "is_active", "created_at", "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        request = self.context.get("request")
-        organization = getattr(request, "organization", None)
+        organization = getattr(self.context.get("request"), "organization", None)
         if organization:
-            self.fields["category"].queryset = Category.objects.filter(
-                organization=organization
-            )
-            self.fields["unit"].queryset = Unit.objects.filter(
-                organization=organization
-            )
+            self.fields["category"].queryset = Category.objects.filter(organization=organization)
+            self.fields["unit"].queryset = Unit.objects.filter(organization=organization)
