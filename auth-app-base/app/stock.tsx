@@ -127,6 +127,8 @@ export default function StockScreen() {
   const [invitations, setInvitations] = useState<{ id: string; organization_id: string; organization_name: string }[]>([]);
 
   const [organizationName, setOrganizationName] = useState("");
+  const [editingProductId, setEditingProductId] = useState("");
+  const [editingWarehouseId, setEditingWarehouseId] = useState("");
   const [productName, setProductName] = useState("");
   const [productSku, setProductSku] = useState("");
   const [minimumStock, setMinimumStock] = useState("0");
@@ -234,31 +236,17 @@ export default function StockScreen() {
   const onCreateProduct = () => run(async () => {
     if (!productName.trim() || !productSku.trim()) throw new Error("Le nom et la référence du produit sont obligatoires.");
     let unit = units[0];
-    if (!unit) {
-      unit = await stockApi<Unit>("/units/", {
-        method: "POST", body: { name: "Pièce", symbol: "pcs" },
-      });
-    }
-    await stockApi("/products/", {
-      method: "POST",
-      body: {
-        name: productName.trim(), sku: productSku.trim(),
-        unit: unit.id, minimum_stock: minimumStock || "0",
-        purchase_price: "0", sale_price: "0", is_active: true,
-      },
-    });
-    setProductName(""); setProductSku(""); setMinimumStock("0");
-  }, "Produit enregistré.");
-
+    if (!unit) unit = await stockApi<Unit>("/units/", { method: "POST", body: { name: "Pièce", symbol: "pcs" } });
+    const path = editingProductId ? "/products/" + editingProductId + "/" : "/products/";
+    await stockApi(path, { method: editingProductId ? "PATCH" : "POST", body: { name: productName.trim(), sku: productSku.trim(), unit: unit.id, minimum_stock: minimumStock || "0", purchase_price: "0", sale_price: "0", is_active: true } });
+    setProductName(""); setProductSku(""); setMinimumStock("0"); setEditingProductId("");
+  }, editingProductId ? "Produit modifié." : "Produit enregistré.");
   const onCreateWarehouse = () => run(async () => {
     if (!warehouseName.trim() || !warehouseCode.trim()) throw new Error("Le nom et le code du dépôt sont obligatoires.");
-    await stockApi("/warehouses/", {
-      method: "POST",
-      body: { name: warehouseName.trim(), code: warehouseCode.trim(), warehouse_type: "local", is_active: true },
-    });
-    setWarehouseName(""); setWarehouseCode("");
-  }, "Entrepôt créé.");
-
+    const path = editingWarehouseId ? "/warehouses/" + editingWarehouseId + "/" : "/warehouses/";
+    await stockApi(path, { method: editingWarehouseId ? "PATCH" : "POST", body: { name: warehouseName.trim(), code: warehouseCode.trim(), warehouse_type: "local", is_active: true } });
+    setWarehouseName(""); setWarehouseCode(""); setEditingWarehouseId("");
+  }, editingWarehouseId ? "Entrepôt modifié." : "Entrepôt créé.");
   const onCreateMovement = () => run(async () => {
     const amount = Number(quantity.replace(",", "."));
     if (!selectedProduct || !Number.isFinite(amount) || amount <= 0) {
@@ -410,11 +398,12 @@ export default function StockScreen() {
                 <Field value={productName} onChangeText={setProductName} placeholder="Nom du produit" />
                 <Field value={productSku} onChangeText={setProductSku} placeholder="Référence / SKU" />
                 <Field value={minimumStock} onChangeText={setMinimumStock} placeholder="Stock minimum" keyboardType="decimal-pad" />
-                <ActionButton label="Enregistrer le produit" onPress={onCreateProduct} disabled={working} />
+                <ActionButton label={editingProductId ? "Enregistrer les modifications" : "Enregistrer le produit"} onPress={onCreateProduct} disabled={working} />
+                {editingProductId ? <ActionButton label="Annuler la modification" secondary onPress={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); }} /> : null}
                 <Text style={styles.sectionTitle}>Catalogue ({products.length})</Text>
                 {products.map((item) => (
                   <Item key={item.id} title={item.name} detail={`Réf. ${item.sku} · seuil ${item.minimum_stock}`}
-                    onPress={() => { setSelectedProduct(item.id); setTab("movements"); }} />
+                    onPress={() => { setProductName(item.name); setProductSku(item.sku); setMinimumStock(item.minimum_stock); setEditingProductId(item.id); }} />
                 ))}
                 {products.length === 0 ? <Text style={styles.muted}>Aucun produit. Ajoutez le premier produit ci-dessus.</Text> : null}
               </View>
@@ -425,11 +414,12 @@ export default function StockScreen() {
                 <Text style={styles.sectionTitle}>Nouvel entrepôt</Text>
                 <Field value={warehouseName} onChangeText={setWarehouseName} placeholder="Nom de l'entrepôt" />
                 <Field value={warehouseCode} onChangeText={setWarehouseCode} placeholder="Code unique" />
-                <ActionButton label="Créer l'entrepôt" onPress={onCreateWarehouse} disabled={working} />
+                <ActionButton label={editingWarehouseId ? "Enregistrer les modifications" : "Créer l'entrepôt"} onPress={onCreateWarehouse} disabled={working} />
+                {editingWarehouseId ? <ActionButton label="Annuler la modification" secondary onPress={() => { setEditingWarehouseId(""); setWarehouseName(""); setWarehouseCode(""); }} /> : null}
                 <Text style={styles.sectionTitle}>Entrepôts ({warehouses.length})</Text>
                 {warehouses.map((item) => (
                   <Item key={item.id} title={item.name} detail={`${item.code} · ${item.warehouse_type}`}
-                    onPress={() => { setSourceWarehouse(item.id); setDestinationWarehouse(item.id); }} />
+                    onPress={() => { setWarehouseName(item.name); setWarehouseCode(item.code); setEditingWarehouseId(item.id); }} />
                 ))}
               </View>
             ) : null}
@@ -489,7 +479,15 @@ export default function StockScreen() {
                 </View>
                 <ActionButton label="Créer l'invitation" onPress={onInviteMember} disabled={working} />
                 <Text style={styles.sectionTitle}>Membres ({members.length})</Text>
-                {members.map((member) => <Item key={member.id} title={member.user_id} detail={`${member.status} · ${member.roles.map((r) => r.name).join(", ") || "Sans rôle"}`} />)}
+                {members.map((member) => (
+                  <View key={member.id} style={{ gap: 7 }}>
+                    <Item title={member.user_id} detail={`${member.status} · ${member.roles.map((r) => r.name).join(", ") || "Sans rôle"}`} />
+                    {member.user_id !== user.id ? <View style={styles.choiceRow}>
+                      {roles.map((role) => <Pressable key={role.id} style={styles.choice} onPress={() => void run(async () => { await stockApi("/members/" + member.id + "/", { method: "PATCH", body: { role_id: role.id } }); await loadMembers(); }, "Rôle du membre mis à jour.")}><Text style={styles.choiceText}>Attribuer {role.name}</Text></Pressable>)}
+                      <Pressable style={styles.choice} onPress={() => void run(async () => { await stockApi("/members/" + member.id + "/", { method: "PATCH", body: { status: member.status === "suspended" ? "active" : "suspended" } }); await loadMembers(); }, "Statut du membre mis à jour.")}><Text style={styles.choiceText}>{member.status === "suspended" ? "Réactiver" : "Suspendre"}</Text></Pressable>
+                    </View> : null}
+                  </View>
+                ))}
                 {members.length === 0 ? <Text style={styles.muted}>Aucun membre ou accès administrateur requis.</Text> : null}
               </View>
             ) : null}
