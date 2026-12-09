@@ -34,6 +34,8 @@ export default function StockManagement() {
   const [productSku, setProductSku] = useState("");
   const [productCategory, setProductCategory] = useState("");
   const [minimumStock, setMinimumStock] = useState("0");
+  const [purchasePrice, setPurchasePrice] = useState("0");
+  const [salePrice, setSalePrice] = useState("0");
   const [categoryName, setCategoryName] = useState("");
   const [unitName, setUnitName] = useState("Pièce");
   const [unitSymbol, setUnitSymbol] = useState("pcs");
@@ -136,20 +138,20 @@ export default function StockManagement() {
 
   const createProduct = () => run(async () => {
     if (!productName.trim() || !productSku.trim()) throw new Error("Le nom et la référence sont obligatoires.");
-    let unit = units[0];
+    let unit = units.find((item) => item.id === products.find((entry) => entry.id === editingProductId)?.unit) || units[0];
     if (!unit) unit = await stockApi("/units/", { method: "POST", body: { name: "Pièce", symbol: "pcs" } });
     const path = editingProductId ? "/products/" + editingProductId + "/" : "/products/";
     await stockApi(path, { method: editingProductId ? "PATCH" : "POST", body: {
       name: productName.trim(), sku: productSku.trim(), unit: unit.id, category: productCategory || null,
-      minimum_stock: minimumStock || "0", purchase_price: "0", sale_price: "0", is_active: true,
+      minimum_stock: minimumStock || "0", purchase_price: purchasePrice || "0", sale_price: salePrice || "0", is_active: true,
     }});
-    setProductName(""); setProductSku(""); setMinimumStock("0"); setProductCategory(""); setEditingProductId("");
+    setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice("0"); setSalePrice("0"); setProductCategory(""); setEditingProductId("");
   }, editingProductId ? "Produit modifié." : "Produit enregistré.");
   const createWarehouse = () => run(async () => {
     if (!warehouseName.trim() || !warehouseCode.trim()) throw new Error("Le nom et le code du dépôt sont obligatoires.");
     const path = editingWarehouseId ? "/warehouses/" + editingWarehouseId + "/" : "/warehouses/";
     await stockApi(path, { method: editingWarehouseId ? "PATCH" : "POST", body: {
-      name: warehouseName.trim(), code: warehouseCode.trim(), warehouse_type: "local", is_active: true,
+      name: warehouseName.trim(), code: warehouseCode.trim(), warehouse_type: warehouses.find((item) => item.id === editingWarehouseId)?.warehouse_type || "local", is_active: true,
     }});
     setWarehouseName(""); setWarehouseCode(""); setEditingWarehouseId("");
   }, editingWarehouseId ? "Entrepôt modifié." : "Entrepôt créé.");
@@ -245,8 +247,10 @@ export default function StockManagement() {
               <input value={productSku} onChange={(e) => setProductSku(e.target.value)} placeholder="Référence / SKU" />
               <select value={productCategory} onChange={(e) => setProductCategory(e.target.value)}><option value="">Sans catégorie</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
               <input type="number" min="0" step="0.001" value={minimumStock} onChange={(e) => setMinimumStock(e.target.value)} placeholder="Stock minimum" />
+              <input type="number" min="0" step="0.01" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder="Prix d’achat" />
+              <input type="number" min="0" step="0.01" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} placeholder="Prix de vente" />
               <button disabled={busy} onClick={createProduct}>{editingProductId ? "Enregistrer les modifications" : "Enregistrer le produit"}</button>
-              {editingProductId && <button className="secondary" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); setProductCategory(""); }}>Annuler</button>}
+              {editingProductId && <button className="secondary" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice("0"); setSalePrice("0"); setProductCategory(""); }}>Annuler</button>}
             </div></section>
             <section className="stock-panel"><h2>Catégories et unités</h2><div className="stock-form-grid">
               <input value={categoryName} onChange={(e) => setCategoryName(e.target.value)} placeholder="Nouvelle catégorie" />
@@ -259,7 +263,7 @@ export default function StockManagement() {
               {products.map((item) => <div className="stock-record" key={item.id}>
                 <div><strong>{item.name}</strong><small>{item.sku} · seuil {item.minimum_stock}</small></div>
                 <div className="stock-record-actions">
-                  <button className="small-button" onClick={() => { setProductName(item.name); setProductSku(item.sku); setProductCategory(item.category || ""); setMinimumStock(item.minimum_stock); setEditingProductId(item.id); }}>Modifier</button>
+                  <button className="small-button" onClick={() => { setProductName(item.name); setProductSku(item.sku); setProductCategory(item.category || ""); setMinimumStock(item.minimum_stock); setPurchasePrice(item.purchase_price || "0"); setSalePrice(item.sale_price || "0"); setEditingProductId(item.id); }}>Modifier</button>
                   <button className="small-button danger" onClick={() => run(async () => stockApi("/products/" + item.id + "/", { method: "DELETE" }), "Produit supprimé.")}>Supprimer</button>
                 </div>
               </div>)}

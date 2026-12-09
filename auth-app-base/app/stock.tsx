@@ -27,7 +27,7 @@ import {
 type Page<T> = { count: number; results: T[] };
 type Product = {
   id: string; name: string; sku: string; unit: string;
-  minimum_stock: string; sale_price: string; is_active: boolean;
+  minimum_stock: string; purchase_price: string; sale_price: string; is_active: boolean;
 };
 type Unit = { id: string; name: string; symbol: string };
 type Warehouse = { id: string; name: string; code: string; warehouse_type: string };
@@ -132,6 +132,8 @@ export default function StockScreen() {
   const [productName, setProductName] = useState("");
   const [productSku, setProductSku] = useState("");
   const [minimumStock, setMinimumStock] = useState("0");
+  const [purchasePrice, setPurchasePrice] = useState("0");
+  const [salePrice, setSalePrice] = useState("0");
   const [warehouseName, setWarehouseName] = useState("");
   const [warehouseCode, setWarehouseCode] = useState("");
   const [movementType, setMovementType] = useState<"in" | "out" | "transfer" | "adjustment">("in");
@@ -235,16 +237,16 @@ export default function StockScreen() {
 
   const onCreateProduct = () => run(async () => {
     if (!productName.trim() || !productSku.trim()) throw new Error("Le nom et la référence du produit sont obligatoires.");
-    let unit = units[0];
+    let unit = units.find((candidate) => candidate.id === products.find((item) => item.id === editingProductId)?.unit) || units[0];
     if (!unit) unit = await stockApi<Unit>("/units/", { method: "POST", body: { name: "Pièce", symbol: "pcs" } });
     const path = editingProductId ? "/products/" + editingProductId + "/" : "/products/";
-    await stockApi(path, { method: editingProductId ? "PATCH" : "POST", body: { name: productName.trim(), sku: productSku.trim(), unit: unit.id, minimum_stock: minimumStock || "0", purchase_price: "0", sale_price: "0", is_active: true } });
-    setProductName(""); setProductSku(""); setMinimumStock("0"); setEditingProductId("");
+    await stockApi(path, { method: editingProductId ? "PATCH" : "POST", body: { name: productName.trim(), sku: productSku.trim(), unit: unit.id, minimum_stock: minimumStock || "0", purchase_price: purchasePrice || "0", sale_price: salePrice || "0", is_active: true } });
+    setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice("0"); setSalePrice("0"); setEditingProductId("");
   }, editingProductId ? "Produit modifié." : "Produit enregistré.");
   const onCreateWarehouse = () => run(async () => {
     if (!warehouseName.trim() || !warehouseCode.trim()) throw new Error("Le nom et le code du dépôt sont obligatoires.");
     const path = editingWarehouseId ? "/warehouses/" + editingWarehouseId + "/" : "/warehouses/";
-    await stockApi(path, { method: editingWarehouseId ? "PATCH" : "POST", body: { name: warehouseName.trim(), code: warehouseCode.trim(), warehouse_type: "local", is_active: true } });
+    await stockApi(path, { method: editingWarehouseId ? "PATCH" : "POST", body: { name: warehouseName.trim(), code: warehouseCode.trim(), warehouse_type: warehouses.find((item) => item.id === editingWarehouseId)?.warehouse_type || "local", is_active: true } });
     setWarehouseName(""); setWarehouseCode(""); setEditingWarehouseId("");
   }, editingWarehouseId ? "Entrepôt modifié." : "Entrepôt créé.");
   const onCreateMovement = () => run(async () => {
@@ -398,12 +400,14 @@ export default function StockScreen() {
                 <Field value={productName} onChangeText={setProductName} placeholder="Nom du produit" />
                 <Field value={productSku} onChangeText={setProductSku} placeholder="Référence / SKU" />
                 <Field value={minimumStock} onChangeText={setMinimumStock} placeholder="Stock minimum" keyboardType="decimal-pad" />
+                <Field value={purchasePrice} onChangeText={setPurchasePrice} placeholder="Prix d’achat" keyboardType="decimal-pad" />
+                <Field value={salePrice} onChangeText={setSalePrice} placeholder="Prix de vente" keyboardType="decimal-pad" />
                 <ActionButton label={editingProductId ? "Enregistrer les modifications" : "Enregistrer le produit"} onPress={onCreateProduct} disabled={working} />
                 {editingProductId ? <ActionButton label="Annuler la modification" secondary onPress={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); }} /> : null}
                 <Text style={styles.sectionTitle}>Catalogue ({products.length})</Text>
                 {products.map((item) => (
                   <Item key={item.id} title={item.name} detail={`Réf. ${item.sku} · seuil ${item.minimum_stock}`}
-                    onPress={() => { setProductName(item.name); setProductSku(item.sku); setMinimumStock(item.minimum_stock); setEditingProductId(item.id); }} />
+                    onPress={() => { setProductName(item.name); setProductSku(item.sku); setMinimumStock(item.minimum_stock); setPurchasePrice(item.purchase_price || "0"); setSalePrice(item.sale_price || "0"); setEditingProductId(item.id); }} />
                 ))}
                 {products.length === 0 ? <Text style={styles.muted}>Aucun produit. Ajoutez le premier produit ci-dessus.</Text> : null}
               </View>
