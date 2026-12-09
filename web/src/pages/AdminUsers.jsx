@@ -86,7 +86,7 @@ export default function AdminUsers() {
       await api("/admin/users/" + account.id + "/", { method: "PATCH", body });
       if (isSuperAdmin && draft.organization_id && draft.service_code === "stock") {
         await stockRootApi("/api/organizations/admin/assign/", {
-          method: "POST", body: { user_id: account.id, organization_id: draft.organization_id },
+          method: "POST", body: { user_id: account.id, organization_id: draft.organization_id, role_name: draft.role === "admin" ? "Administrateur" : draft.role === "manager" ? "Gestionnaire" : "Opérateur" },
         });
       }
       notify({ type: "success", title: "Compte mis à jour", message: account.email + " a été modifié." });
