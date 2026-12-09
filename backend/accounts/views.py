@@ -383,6 +383,7 @@ class StockOrganizationCandidatesView(generics.ListAPIView):
 
     serializer_class = s.StockMemberCandidateSerializer
     permission_classes = [IsApprovedAccount]
+    pagination_class = None
 
     def get_queryset(self):
         user = self.request.user
