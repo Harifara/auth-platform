@@ -70,6 +70,13 @@ class RegisterSerializer(serializers.ModelSerializer):
 class LoginSerializer(TokenObtainPairSerializer):
     """Retourne access + refresh + profil utilisateur."""
 
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        token["account_status"] = user.account_status
+        token["is_active"] = user.is_active
+        return token
+
     def validate(self, attrs):
         attrs[self.username_field] = (
             attrs[self.username_field].strip().lower()

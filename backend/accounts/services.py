@@ -12,6 +12,8 @@ VERIFY_SALT = "email-verify"
 
 def tokens_for_user(user):
     refresh = RefreshToken.for_user(user)
+    refresh["account_status"] = user.account_status
+    refresh["is_active"] = user.is_active
     return {"access": str(refresh.access_token), "refresh": str(refresh)}
 
 

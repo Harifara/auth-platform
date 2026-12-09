@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.models import Membership, MembershipRole, Permission, Role, RolePermission
+from core.permissions import HasApprovedAccountToken
 from organizations.models import Organization
 from organizations.serializers import OrganizationSerializer
 
@@ -28,7 +29,7 @@ DEFAULT_PERMISSIONS = [
 
 class MyOrganizationsView(generics.ListCreateAPIView):
     serializer_class = OrganizationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasApprovedAccountToken]
 
     def get_queryset(self):
         return Organization.objects.filter(
@@ -65,7 +66,6 @@ class MyOrganizationsView(generics.ListCreateAPIView):
                 for code, name, module in DEFAULT_PERMISSIONS
             ]
             permission_by_code = {item.code: item for item in permissions}
-
             role_specs = {
                 "Administrateur": [item.code for item in permissions],
                 "Gestionnaire": [item.code for item in permissions],

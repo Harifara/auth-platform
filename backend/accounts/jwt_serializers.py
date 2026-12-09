@@ -1,4 +1,3 @@
-
 from django.contrib.auth import get_user_model
 
 from rest_framework.exceptions import AuthenticationFailed
@@ -11,42 +10,28 @@ User = get_user_model()
 
 
 class AccountTokenRefreshSerializer(TokenRefreshSerializer):
-    """
-    Vérifie le statut réel du compte avant le renouvellement JWT.
-    Conserve ensuite la rotation et la blacklist natives de SimpleJWT.
-    """
+    """Vérifie le compte et actualise ses claims de sécurité avant le renouvellement."""
 
     def validate(self, attrs):
         try:
             refresh = RefreshToken(attrs["refresh"])
-
-            user_id = refresh.payload.get(
-                api_settings.USER_ID_CLAIM
-            )
-
+            user_id = refresh.payload.get(api_settings.USER_ID_CLAIM)
             if not user_id:
                 raise InvalidToken("Identifiant utilisateur absent du token.")
-
-            user = User.objects.get(
-                **{api_settings.USER_ID_FIELD: user_id}
-            )
-
-        except User.DoesNotExist:
-            raise AuthenticationFailed(
-                "Compte utilisateur introuvable."
-            )
+            user = User.objects.get(**{api_settings.USER_ID_FIELD: user_id})
+        except User.DoesNotExist as exc:
+            raise AuthenticationFailed("Compte utilisateur introuvable.") from exc
 
         if not user.is_active:
-            raise AuthenticationFailed(
-                "Ce compte est désactivé."
-            )
-
+            raise AuthenticationFailed("Ce compte est désactivé.")
         if user.account_status not in (
             User.AccountStatus.PENDING,
             User.AccountStatus.APPROVED,
         ):
-            raise AuthenticationFailed(
-                "Ce compte n'est pas autorisé à renouveler ses tokens."
-            )
+            raise AuthenticationFailed("Ce compte n'est pas autorisé à renouveler ses tokens.")
 
+        # Le statut courant est propagé aux nouveaux access/refresh tokens.
+        refresh["account_status"] = user.account_status
+        refresh["is_active"] = user.is_active
+        attrs["refresh"] = str(refresh)
         return super().validate(attrs)

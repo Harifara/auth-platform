@@ -1,7 +1,18 @@
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission
 
 from accounts.models import Membership, MembershipRole, RolePermission
 from core.tenant import get_user_organization
+
+
+class HasApprovedAccountToken(BasePermission):
+    message = "Votre compte doit être actif et approuvé pour accéder au service de stock."
+
+    def has_permission(self, request, view):
+        token = request.auth
+        if not token or token.get("account_status") != "approved" or not token.get("is_active", True):
+            raise PermissionDenied(self.message)
+        return True
 
 
 class HasActiveOrganization(BasePermission):
