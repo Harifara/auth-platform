@@ -2,10 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 
-function formatDate(value) {
-  if (!value) return "";
-  return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-}
+const formatDate = (value) => value ? new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
 
 export default function PublicHome() {
   const [items, setItems] = useState([]);
@@ -21,6 +18,9 @@ export default function PublicHome() {
     return () => { active = false; };
   }, []);
 
+  const latest = items[0];
+  const older = items.slice(1);
+
   return (
     <main className="public-home">
       <header className="public-nav">
@@ -28,34 +28,37 @@ export default function PublicHome() {
         <Link className="public-login-button" to="/login">Se connecter <span aria-hidden="true">→</span></Link>
       </header>
 
-      <section className="public-hero">
-        <div className="public-hero-copy">
-          <span className="public-eyebrow">ESPACE D'INFORMATION E.C.A.R.T</span>
-          <h1>Les actualités et publications de nos organisations.</h1>
-          <p>Retrouvez ici les annonces, actualités et informations partagées par les organisations présentes sur la plateforme E.C.A.R.T.</p>
-          <a href="#publications" className="public-hero-link">Découvrir les publications <span aria-hidden="true">↓</span></a>
-        </div>
-        <div className="public-hero-art" aria-hidden="true"><span>EC</span><i>✦</i><b>INFORMER · PARTAGER · CONNECTER</b></div>
+      <section className="public-latest-wrap">
+        {loading ? <div className="public-state">Chargement de la publication la plus récente…</div> :
+          error ? <div className="public-state public-state-error">{error}</div> :
+          !latest ? <div className="public-empty"><h2>Aucune publication pour le moment</h2><p>Les publications apparaîtront ici dès qu'une organisation en publiera une.</p></div> :
+          <article className="public-latest">
+            <div className="public-latest-heading">
+              <div className="public-publication-meta"><span>{latest.organization_name}</span>{latest.category && <span>{latest.category}</span>}</div>
+              <time>{formatDate(latest.published_at)}</time>
+            </div>
+            <h1>{latest.title}</h1>
+            {latest.excerpt && <p className="public-latest-excerpt">{latest.excerpt}</p>}
+            {latest.image_url && <img className="public-latest-cover" src={latest.image_url} alt={latest.title} />}
+            <div className="public-featured-content">{latest.content}</div>
+            <Link className="public-read-more" to={"/publications/" + latest.id}>Lire la publication complète →</Link>
+          </article>
+        }
       </section>
 
-      <section className="public-feed" id="publications">
-        <div className="public-feed-heading"><div><span className="public-eyebrow">ACTUALITÉS</span><h2>Dernières publications</h2><p>Contenus publiés par les organisations E.C.A.R.T.</p></div><span className="public-feed-count">{items.length} publication(s)</span></div>
-        {loading ? <div className="public-state">Chargement des publications…</div> : error ? <div className="public-state public-state-error">{error}</div> : !items.length ? (
-          <div className="public-empty"><span>✦</span><h3>Aucune publication pour le moment</h3><p>Les nouvelles publications des organisations apparaîtront ici dès leur mise en ligne.</p></div>
-        ) : (
-          <div className="public-publication-grid">
-            {items.map((item) => <Link className="public-publication-card" key={item.id} to={"/publications/" + item.id}>
-              {item.image_url ? <img className="public-publication-image" src={item.image_url} alt="" loading="lazy" /> : <div className="public-publication-placeholder"><span>E.C.A.R.T</span></div>}
-              <div className="public-publication-body">
-                <div className="public-publication-meta"><span>{item.organization_name}</span>{item.category && <span>{item.category}</span>}</div>
-                <h3>{item.title}</h3>
-                <p>{item.excerpt || item.content}</p>
-                <time dateTime={item.published_at}>{formatDate(item.published_at)}</time>
-              </div>
-            </Link>)}
-          </div>
-        )}
-      </section>
+      {!loading && older.length > 0 && <section className="public-older">
+        <div className="public-feed-heading"><div><span className="public-eyebrow">ARCHIVES</span><h2>Publications précédentes</h2></div><span className="public-feed-count">{older.length}</span></div>
+        <div className="public-publication-grid">
+          {older.map((item) => <Link className="public-publication-card" key={item.id} to={"/publications/" + item.id}>
+            {item.image_url ? <img className="public-publication-image" src={item.image_url} alt="" loading="lazy" /> : <div className="public-publication-placeholder"><span>E.C.A.R.T</span></div>}
+            <div className="public-publication-body">
+              <div className="public-publication-meta"><span>{item.organization_name}</span>{item.category && <span>{item.category}</span>}</div>
+              <h3>{item.title}</h3><p>{item.excerpt || item.content}</p><time>{formatDate(item.published_at)}</time>
+            </div>
+          </Link>)}
+        </div>
+      </section>}
+
       <footer className="public-footer"><Link className="public-brand" to="/"><span className="public-brand-mark">E</span><span><strong>E.C.A.R.T</strong><small>Plateforme de gestion</small></span></Link><span>© {new Date().getFullYear()} E.C.A.R.T. Tous droits réservés.</span><Link to="/login">Accès à la plateforme</Link></footer>
     </main>
   );
