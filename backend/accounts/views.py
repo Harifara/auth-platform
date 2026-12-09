@@ -330,7 +330,7 @@ class AdminUserListView(generics.ListAPIView):
         return User.objects.all().order_by("-date_joined")
 
 
-class AdminUserDetailView(generics.RetrieveUpdateAPIView):
+class AdminUserDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
     Consultation : administrateur et superadministrateur.
     Modification : superadministrateur ou administrateur
@@ -362,6 +362,32 @@ class AdminUserDetailView(generics.RetrieveUpdateAPIView):
             target_role=target.role,
             changed_fields=changed_fields,
         )
+
+    def perform_destroy(self, instance):
+        if instance.pk == self.request.user.pk:
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError("Vous ne pouvez pas supprimer votre propre compte.")
+
+        if instance.is_superuser and not User.objects.filter(
+            is_superuser=True,
+            is_active=True,
+            account_status=User.AccountStatus.APPROVED,
+        ).exclude(pk=instance.pk).exists():
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError(
+                "Impossible de supprimer le dernier superadministrateur actif."
+            )
+
+        target_id = str(instance.pk)
+        target_email = instance.email
+        with transaction.atomic():
+            record(
+                self.request,
+                "user.deleted",
+                target_user_id=target_id,
+                target_email=target_email,
+            )
+            instance.delete()
 
 # ============================================================
 # GESTION DES GROUPES ET PERMISSIONS
