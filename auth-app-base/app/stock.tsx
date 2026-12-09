@@ -347,7 +347,7 @@ export default function StockScreen() {
               ))}
             </View>
           ) : (
-            <Text style={styles.muted}>Vous n'appartenez encore à aucune organisation. Créez votre première organisation.</Text>
+            <Text style={styles.muted}>{isSuperAdmin ? "Vous n'appartenez encore à aucune organisation. Créez votre première organisation." : "Votre compte doit être affecté à une organisation par le superadministrateur."}</Text>
           )}
           {isSuperAdmin && invitations.map((invitation) => (
             <View key={invitation.id} style={styles.invitationCard}>
