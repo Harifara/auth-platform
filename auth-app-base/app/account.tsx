@@ -1,5 +1,6 @@
 ﻿import { Link } from "expo-router";
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -119,7 +120,11 @@ export default function Account() {
         >
           <View style={styles.profileHeader}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initial}</Text>
+              {user.avatar_url ? (
+                <Image source={{ uri: user.avatar_url }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarText}>{initial}</Text>
+              )}
             </View>
 
             <Text style={styles.profileName}>
@@ -287,6 +292,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     elevation: 3,
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 32,
   },
   avatarText: {
     color: GREEN,
