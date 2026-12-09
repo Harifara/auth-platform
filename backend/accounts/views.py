@@ -13,6 +13,7 @@ from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.parsers import FormParser, MultiPartParser
 
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
@@ -171,6 +172,65 @@ class MeView(generics.RetrieveUpdateAPIView):
             A.PROFILE_UPDATE,
             fields=sorted(serializer.validated_data.keys()),
         )
+
+from .avatar_storage import AvatarStorageError, upload_avatar, delete_avatar
+
+
+class ProfileAvatarView(APIView):
+    """Upload or remove the authenticated user's profile image."""
+
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        image = request.FILES.get("avatar")
+        if not image:
+            return Response({"detail": "Sélectionnez une image."}, status=400)
+        if image.size > 5 * 1024 * 1024:
+            return Response({"detail": "La photo ne doit pas dépasser 5 Mo."}, status=400)
+
+        allowed = {
+            "image/jpeg": ("jpg", lambda data: data.startswith(b"\\xff\\xd8\\xff")),
+            "image/png": ("png", lambda data: data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")),
+            "image/webp": ("webp", lambda data: data.startswith(b"RIFF") and data[8:12] == b"WEBP"),
+        }
+        spec = allowed.get(image.content_type)
+        header = image.read(16)
+        image.seek(0)
+        if not spec or not spec[1](header):
+            return Response({"detail": "Format non accepté. Utilisez JPG, PNG ou WEBP."}, status=400)
+
+        import uuid
+        filename = f"{uuid.uuid4().hex}.{spec[0]}"
+        try:
+            path, url = upload_avatar(
+                request.user.pk, filename, image.content_type, image.read()
+            )
+            old_path = request.user.avatar_path
+            request.user.avatar_path = path
+            request.user.avatar_url = url
+            request.user.save(update_fields=["avatar_path", "avatar_url", "updated_at"])
+            if old_path and old_path != path:
+                try:
+                    delete_avatar(old_path)
+                except AvatarStorageError:
+                    pass
+        except AvatarStorageError as exc:
+            return Response({"detail": str(exc)}, status=503)
+
+        return Response(s.UserSerializer(request.user).data)
+
+    def delete(self, request):
+        user = request.user
+        if user.avatar_path:
+            try:
+                delete_avatar(user.avatar_path)
+            except AvatarStorageError as exc:
+                return Response({"detail": str(exc)}, status=503)
+        user.avatar_path = ""
+        user.avatar_url = ""
+        user.save(update_fields=["avatar_path", "avatar_url", "updated_at"])
+        return Response(s.UserSerializer(user).data)
+
 class ChangePasswordView(APIView):
     permission_classes = [CanAccessOwnAccount]
 
