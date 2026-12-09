@@ -22,6 +22,8 @@ class UserSerializer(serializers.ModelSerializer):
             "account_status",
             "is_email_verified",
             "is_superuser",
+            "organization_id",
+            "service_code",
             "date_joined",
         )
 
@@ -32,6 +34,8 @@ class UserSerializer(serializers.ModelSerializer):
             "account_status",
             "is_email_verified",
             "is_superuser",
+            "organization_id",
+            "service_code",
             "date_joined",
         )
 
@@ -77,6 +81,9 @@ class LoginSerializer(TokenObtainPairSerializer):
         token = super().get_token(user)
         token["account_status"] = user.account_status
         token["is_active"] = user.is_active
+        token["is_superuser"] = user.is_superuser
+        token["organization_id"] = str(user.organization_id) if user.organization_id else ""
+        token["service_code"] = user.service_code or ""
         return token
 
     def validate(self, attrs):
@@ -143,6 +150,8 @@ class AdminUserListSerializer(serializers.ModelSerializer):
             "is_email_verified",
             "date_joined",
             "last_login",
+            "organization_id",
+            "service_code",
         )
         read_only_fields = fields
 
@@ -165,6 +174,8 @@ class AdminUserUpdateSerializer(serializers.ModelSerializer):
             "role",
             "is_staff",
             "is_superuser",
+            "organization_id",
+            "service_code",
         )
 
     def get_fields(self):
@@ -178,7 +189,7 @@ class AdminUserUpdateSerializer(serializers.ModelSerializer):
         )
 
         if not is_superadmin:
-            for field_name in ("role", "is_staff", "is_superuser"):
+            for field_name in ("role", "is_staff", "is_superuser", "organization_id", "service_code"):
                 fields.pop(field_name, None)
 
         return fields
@@ -192,7 +203,7 @@ class AdminUserUpdateSerializer(serializers.ModelSerializer):
             and request.user.is_superuser
         )
 
-        privileged_fields = {"role", "is_staff", "is_superuser"}
+        privileged_fields = {"role", "is_staff", "is_superuser", "organization_id", "service_code"}
 
         if not is_superadmin:
             forbidden = privileged_fields.intersection(data.keys())
@@ -243,6 +254,13 @@ class AdminUserUpdateSerializer(serializers.ModelSerializer):
                         "Impossible de retirer le dernier superadministrateur actif."
                     )
                 })
+
+        organization_id = attrs.get("organization_id", self.instance.organization_id if self.instance else None)
+        service_code = attrs.get("service_code", self.instance.service_code if self.instance else "")
+        if bool(organization_id) != bool(service_code):
+            raise serializers.ValidationError({
+                "service_code": "Une organisation et un service doivent être attribués ensemble."
+            })
 
         return attrs
 
