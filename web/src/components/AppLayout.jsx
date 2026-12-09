@@ -141,6 +141,18 @@ export default function AppLayout() {
             <strong>Bienvenue sur Auth Platform</strong>
           </div>
 
+          <div className="topbar-actions">
+            <a
+              className="android-download-link"
+              href="https://github.com/Harifara/auth-platform/releases/download/mobile-1/ECART.apk"
+              aria-label="Télécharger l'application Android ECART"
+              title="Télécharger ECART pour Android"
+            >
+              <span aria-hidden="true">↓</span>
+              <span className="android-download-label">Télécharger Android</span>
+            </a>
+          </div>
+
           <div className="topbar-account">
             <span
               className={`account-status-dot ${approved ? "is-approved" : "is-pending"}`}
