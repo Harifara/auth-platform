@@ -29,18 +29,10 @@ class UserSerializer(serializers.ModelSerializer):
         )
 
         read_only_fields = (
-            "id",
-            "email",
-            "role",
-            "account_status",
-            "is_email_verified",
-            "is_superuser",
-            "organization_id",
-            "service_code",
-            "date_joined",
+            "id", "email", "avatar_url", "role", "account_status",
+            "is_email_verified", "is_superuser", "organization_id",
+            "service_code", "date_joined",
         )
-
-        read_only_fields = ("id", "email", "avatar_url", "role", "account_status", "is_email_verified", "is_superuser", "organization_id", "service_code", "date_joined")
 
 
 class RegisterSerializer(serializers.ModelSerializer):
