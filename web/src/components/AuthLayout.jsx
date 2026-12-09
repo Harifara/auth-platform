@@ -5,9 +5,9 @@ export default function AuthLayout({ eyebrow, title, description, children, foot
     <main className="auth-page">
       <section className="auth-brand-panel">
         <div className="auth-brand">
-          <div className="auth-brand-icon">A</div>
+          <img className="auth-brand-logo" src="/ecart-logo.png" alt="Logo ECART" />
           <div>
-            <strong>AUTH PLATFORM</strong>
+            <strong>E.C.A.R.T</strong>
             <span>SECURE ACCOUNT MANAGEMENT</span>
           </div>
         </div>
@@ -45,7 +45,7 @@ export default function AuthLayout({ eyebrow, title, description, children, foot
       <section className="auth-form-panel">
         <div className="auth-form-container">
           <Link to="/login" className="auth-mobile-brand">
-            <span>A</span> AUTH PLATFORM
+            <img src="/ecart-logo.png" alt="Logo ECART" /> E.C.A.R.T
           </Link>
 
           <div className="auth-heading">
