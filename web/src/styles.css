@@ -923,3 +923,56 @@ button:not(:disabled):active { transform:translateY(1px); }
 .publication-upload-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .publication-file-button--individual { border-color:#d1d5db; color:#475569; }
 @media(max-width:560px) { .publication-upload-actions { display:grid; grid-template-columns:1fr; } }
+
+
+/* ECART official identity and editorial publication layouts */
+.public-brand-logo { display:block; width:54px; height:54px; object-fit:contain; border-radius:8px; }
+.app-brand-logo { display:block; width:48px; height:48px; flex:0 0 48px; object-fit:contain; border-radius:8px; }
+.auth-brand-logo { display:block; width:58px; height:58px; object-fit:contain; border-radius:10px; }
+.auth-mobile-brand img { width:34px; height:34px; object-fit:contain; vertical-align:middle; }
+.public-brand-mark { display:none !important; }
+
+.public-media-block--overlay { position:relative; display:block; overflow:hidden; isolation:isolate; min-height:180px; }
+.public-media-block--overlay>img { width:100%; min-height:180px; max-height:680px; object-fit:cover; }
+.public-photo-overlay,.public-gallery-overlay { position:absolute; z-index:2; max-width:min(78%,760px); padding:clamp(12px,2.4vw,28px); border-radius:10px; font-size:clamp(15px,2.2vw,30px); font-weight:800; line-height:1.25; white-space:pre-wrap; overflow-wrap:anywhere; }
+.public-photo-overlay { margin:0; }
+.public-overlay--top-left { top:16px; left:16px; }
+.public-overlay--top-center { top:16px; left:50%; transform:translateX(-50%); text-align:center; }
+.public-overlay--top-right { top:16px; right:16px; }
+.public-overlay--center { top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+.public-overlay--bottom-left { bottom:16px; left:16px; }
+.public-overlay--bottom-center { bottom:16px; left:50%; transform:translateX(-50%); text-align:center; }
+.public-overlay--bottom-right { bottom:16px; right:16px; }
+.public-overlay-color--light { color:#fff; }
+.public-overlay-color--dark { color:#172033; }
+.public-overlay-bg--dark { background:rgba(10,25,19,.66); }
+.public-overlay-bg--light { background:rgba(255,255,255,.82); }
+.public-overlay-bg--green { background:rgba(20,83,45,.88); color:#fff; }
+.public-overlay-bg--none { background:transparent; text-shadow:0 2px 8px rgba(0,0,0,.8); }
+.public-overlay-align--center { text-align:center; }
+.public-overlay-align--right { text-align:right; }
+.public-gallery-block { position:relative; }
+.public-gallery-block--mosaic .public-gallery-track--mosaic { columns:3 190px; column-gap:12px; }
+.public-gallery-track--mosaic .public-gallery-tile { break-inside:avoid; margin:0 0 12px; }
+.public-gallery-tile { position:relative; min-width:0; margin:0; overflow:hidden; border-radius:10px; }
+.public-gallery-tile img { display:block; width:100%; height:100%; }
+.public-gallery-block--mosaic .public-gallery-tile img { aspect-ratio:auto; }
+.public-tile-overlay,.public-tile-caption { display:block; margin:0; padding:8px 10px; color:#475569; font-size:12px; line-height:1.5; }
+.public-tile-overlay { position:absolute; right:8px; bottom:8px; left:8px; border-radius:7px; background:rgba(10,25,19,.68); color:#fff; }
+.public-gallery-overlay { top:auto; right:auto; bottom:16px; left:16px; }
+.public-editorial-text { margin:28px 0; color:#334155; font-size:14px; line-height:1.9; white-space:pre-wrap; overflow-wrap:anywhere; }
+.public-editorial-text h2 { margin:0 0 10px; color:#172033; font-size:clamp(19px,2.5vw,28px); }
+.public-editorial-text p { margin:0; }
+.public-editorial-quote { margin:30px 0; padding:25px clamp(20px,4vw,42px); border-left:5px solid #33cb2d; border-radius:0 12px 12px 0; background:#ebfaea; color:#14532d; }
+.public-editorial-quote p { margin:0; font-size:clamp(18px,2.5vw,26px); font-weight:700; line-height:1.5; }
+.public-editorial-quote cite { display:block; margin-top:12px; color:#52705a; font-size:12px; font-style:normal; }
+@media(max-width:700px) {
+ .public-brand-logo { width:43px; height:43px; }
+ .app-brand-logo { width:38px; height:38px; flex-basis:38px; }
+ .public-photo-overlay,.public-gallery-overlay { max-width:90%; padding:10px 12px; font-size:16px; }
+ .public-overlay--top-left,.public-overlay--top-right { top:8px; }
+ .public-overlay--bottom-left,.public-overlay--bottom-right { bottom:8px; }
+ .public-overlay--top-left,.public-overlay--bottom-left { left:8px; }
+ .public-overlay--top-right,.public-overlay--bottom-right { right:8px; }
+ .public-gallery-block--mosaic .public-gallery-track--mosaic { columns:2 130px; }
+}
