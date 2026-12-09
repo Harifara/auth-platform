@@ -32,7 +32,7 @@ function ApprovedOnly() {
     : <Navigate to="/" replace />;
 }
 
-function AdminOnly() {
+function StockOnly() {\n  const { user } = useAuth();\n  return (user?.is_superuser || user?.service_code === "stock")\n    ? <Outlet />\n    : <Navigate to="/" replace />;\n}\n\nfunction AdminOnly() {
   const { user } = useAuth();
   return (user?.role === "admin" || user?.is_superuser)
     ? <Outlet />
@@ -48,7 +48,7 @@ export default function App() {
 
         <Route element={<ApprovedOnly />}>
           <Route path="/activity" element={<Activity />} />
-          <Route path="/stock" element={<StockManagement />} />
+          <Route element={<StockOnly />}><Route path="/stock" element={<StockManagement />} /></Route>
 
           <Route element={<AdminOnly />}>
             <Route path="/audit" element={<AuditLog />} />
