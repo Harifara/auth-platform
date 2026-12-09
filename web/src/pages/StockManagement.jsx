@@ -260,7 +260,7 @@ export default function StockManagement() {
               <input type="number" min="0" step="0.001" value={minimumStock} onChange={(e) => setMinimumStock(e.target.value)} placeholder="Stock minimum" />
               <input type="number" min="0" step="0.01" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder="Prix d’achat" />
               <button disabled={busy} onClick={createProduct}>{editingProductId ? "Enregistrer les modifications" : "Enregistrer le produit"}</button>
-              {editingProductId && <button className="secondary" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice("0"); setProductCategory(""); setProductType("durable"); setTrackExpiry(false); }}>Annuler</button>}
+              {editingProductId && <button className="secondary" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice(""); setProductCategory(""); setProductType("durable"); setTrackExpiry(false); }}>Annuler</button>}
             </div></section>
             <section className="stock-panel"><h2>Catégories et unités</h2><div className="stock-form-grid">
               <input value={categoryName} onChange={(e) => setCategoryName(e.target.value)} placeholder="Nouvelle catégorie" />
