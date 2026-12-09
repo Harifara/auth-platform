@@ -23,7 +23,7 @@ export default function AppLayout() {
   const [signingOut, setSigningOut] = useState(false);
 
   const approved = user?.account_status === "approved";
-  const isAdmin = user?.role === "admin";
+  const isAdmin = user?.role === "admin" || user?.is_superuser;
 
   const signOut = async () => {
     if (signingOut) return;
@@ -118,7 +118,7 @@ export default function AppLayout() {
 
             <div className="sidebar-user-info">
               <strong>{user?.full_name || "Utilisateur"}</strong>
-              <small>{ROLE_LABELS[user?.role] || "Compte"}</small>
+              <small>{user?.is_superuser ? "Superadministrateur" : (ROLE_LABELS[user?.role] || "Compte")}</small>
             </div>
           </div>
 
