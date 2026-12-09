@@ -35,7 +35,7 @@ class MyOrganizationsView(generics.ListCreateAPIView):
         token = self.request.auth
         if token and token.get("is_superuser", False):
             return Organization.objects.filter(is_active=True)
-        if not token or token.get("service_code") != "stock" or not token.get("organization_id"):
+        if not token or token.get("service_code") not in ("stock", "publication") or not token.get("organization_id"):
             return Organization.objects.none()
         return Organization.objects.filter(
             pk=token.get("organization_id"),
