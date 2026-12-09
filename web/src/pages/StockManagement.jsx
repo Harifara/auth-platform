@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { NavLink } from "react-router-dom";
 import { stockApi, stockRootApi } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
 
@@ -9,13 +10,13 @@ const TYPES = [
 const rows = (data) => Array.isArray(data) ? data : data?.results || [];
 const amount = (value) => Number(value || 0).toLocaleString("fr-FR", { maximumFractionDigits: 3 });
 
-export default function StockManagement() {
+export default function StockManagement({ section = "Vue d'ensemble" }) {
   const { user } = useAuth();
   const isSuperAdmin = Boolean(user?.is_superuser);
   const [organizations, setOrganizations] = useState([]);
   const [organizationId, setOrganizationId] = useState(localStorage.getItem("stock.active_organization") || "");
   const [invitations, setInvitations] = useState([]);
-  const [tab, setTab] = useState(TABS[0]);
+  const tab = section;
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -235,7 +236,15 @@ export default function StockManagement() {
         <section className="stock-empty"><h2>Aucune organisation active</h2><p>Votre compte doit être affecté à une organisation par le superadministrateur.</p></section>
       ) : (
         <>
-          <nav className="stock-tabs">{TABS.map((item) => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
+          <nav className="stock-tabs" aria-label="Navigation du service Stock">
+            <NavLink end to="/stock">Vue d'ensemble</NavLink>
+            <NavLink to="/stock/products">Produits</NavLink>
+            <NavLink to="/stock/warehouses">Entrepôts</NavLink>
+            <NavLink to="/stock/inventory">Stocks</NavLink>
+            <NavLink to="/stock/expiry">Péremption</NavLink>
+            <NavLink to="/stock/movements">Mouvements</NavLink>
+            <NavLink to="/stock/members">Membres</NavLink>
+          </nav>
           {loading ? <div className="stock-empty">Chargement des données…</div> : null}
 
           {!loading && tab === TABS[0] && <div className="stock-content">
