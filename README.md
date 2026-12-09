@@ -143,3 +143,18 @@ Le service email est configuré en console par défaut dans le blueprint : la co
 - Ajouter une notification email aux invitations : actuellement, l'invitation est créée par UUID et l'utilisateur doit l'accepter dans l'application.
 - Ajouter des tests métier supplémentaires (concurrence des mouvements, inventaires physiques, transferts multi-dépôts, permissions détaillées).
 - Ne pas déployer en production tant que les tests d'intégration Auth ↔ Stock et les tests de sécurité opérationnels ne sont pas effectués.
+
+
+## Publier l'application Android (APK)
+
+Le workflow GitHub Actions **Build Android APK** permet de générer puis publier l'APK ECART dans une GitHub Release. Le tableau de bord web contient un lien vers le dernier APK publié.
+
+### Configuration initiale
+
+1. Créer un jeton d'accès Expo/EAS dans le compte Expo qui possède le projet mobile.
+2. Dans GitHub, ouvrir **Settings → Secrets and variables → Actions → New repository secret**.
+3. Ajouter le secret nommé `EAS_ACCESS_TOKEN` avec le jeton EAS (ne jamais le mettre dans le code).
+4. Ouvrir **Actions → Build Android APK → Run workflow**, choisir la branche `develop`, puis lancer le workflow.
+5. Lorsque le workflow réussit, le fichier `ECART.apk` est publié dans **Releases** et le bouton du tableau de bord permet de le télécharger.
+
+Le premier APK n'est disponible qu'après cette configuration et la réussite du premier workflow. Le profil `preview` produit un APK de distribution interne. Il faut installer le fichier sur Android et valider la connexion aux API avant une diffusion plus large.
