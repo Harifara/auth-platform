@@ -647,3 +647,55 @@ button:not(:disabled):active { transform:translateY(1px); }
   .service-readiness-card { align-items:flex-start; flex-wrap:wrap; padding:17px; }
   .service-readiness-status { margin-left:60px; }
 }
+
+
+/* ECART workspace refinement: consistent spacing, focus and responsive navigation */
+.sidebar {
+  box-shadow: 8px 0 28px rgba(8,47,37,.08);
+}
+.brand { padding-bottom:30px; }
+.brand-mark { border-radius:13px; box-shadow:0 5px 14px rgba(0,0,0,.10); }
+.side-nav { gap:6px; }
+.side-link, .service-menu-trigger {
+  min-height:42px;
+  border:1px solid transparent;
+}
+.side-link.active, .service-menu-trigger.active {
+  background:#145b3b;
+  box-shadow:inset 3px 0 #86efac, 0 4px 12px rgba(0,0,0,.08);
+}
+.service-submenu { margin-top:5px; margin-bottom:10px; }
+.service-sub-link { min-height:34px; display:flex; align-items:center; }
+.sidebar-user { padding-top:16px; padding-bottom:12px; }
+.sidebar-user .avatar { overflow:hidden; border:2px solid rgba(255,255,255,.22); }
+.logout-button { cursor:pointer; transition:background .15s ease,border-color .15s ease; }
+.logout-button:focus-visible, .side-link:focus-visible, .service-menu-trigger:focus-visible,
+.service-sub-link:focus-visible, .android-download-link:focus-visible {
+  outline:2px solid #86efac;
+  outline-offset:3px;
+}
+.topbar { box-shadow:0 3px 16px rgba(15,23,42,.025); }
+.topbar-heading strong { font-size:14px; letter-spacing:-.15px; }
+.page-content { padding-top:32px; }
+@media(max-width:900px) {
+  .sidebar { padding-left:14px; padding-right:14px; }
+}
+@media(max-width:700px) {
+  .sidebar { box-shadow:0 5px 18px rgba(8,47,37,.12); }
+  .brand { padding-bottom:10px; }
+  .brand-mark { width:34px; height:34px; }
+  .brand-text strong { font-size:11px; }
+  .side-nav { gap:6px; }
+  .side-link { min-height:38px; }
+  .service-menu { flex:0 0 auto; }
+  .service-menu-trigger { min-height:38px; width:auto; padding:9px 10px; font-size:10px; }
+  .service-submenu { position:static; margin-left:4px; padding-left:8px; }
+  .service-sub-link { white-space:nowrap; }
+  .sidebar-bottom { align-items:center; }
+  .sidebar-user { padding-top:9px; }
+  .page-content { padding-top:20px; }
+}
+@media(max-width:420px) {
+  .topbar-heading strong { font-size:12px; }
+  .topbar-status { font-size:8px; }
+}
