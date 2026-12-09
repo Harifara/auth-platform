@@ -63,6 +63,13 @@ class AcceptInvitationView(APIView):
     permission_classes = [IsAuthenticated, HasApprovedAccountToken]
 
     def post(self, request, pk):
+        token = request.auth
+        assigned_org = str(token.get("organization_id") or "") if token else ""
+        if not token or (not token.get("is_superuser", False) and (
+            not assigned_org or assigned_org != str(pk) or token.get("service_code") != "stock"
+        )):
+            raise ValidationError("Vous ne pouvez accepter qu'une invitation dans votre organisation attribuée.")
+
         membership = get_object_or_404(
             Membership.objects.select_related("organization"),
             pk=pk,
