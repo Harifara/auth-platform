@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import "../public-site.css";
+import PublicationBlocks from "../components/PublicationBlocks.jsx";
 
 const formatDate = (value) => value ? new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
 
@@ -54,32 +55,16 @@ export default function PublicHome() {
 
   const latest = items[0];
   const older = items.slice(1);
-  const renderMedia = (item) => (item.media_blocks || []).map((block, index) => {
-    if (block.type === "gallery" || block.type === "carousel" || Array.isArray(block.images)) {
-      const photos = block.images || [];
-      const tiles = (duplicate = false) => photos.map((photo, photoIndex) => <img key={(duplicate ? "copy-" : "") + photoIndex} src={photo.image_url} alt={photo.caption || block.caption || item.title} loading="lazy" />);
-      return <section key={index} className={`public-gallery-block public-gallery-block--${block.layout || block.type || "grid"} public-gallery-block--size-${block.image_size || "full"} public-gallery-block--align-${block.image_position || "center"} public-gallery-block--caption-${block.caption_position || "bottom"} ${block.autoplay ? "is-autoplay" : ""}`}>
-        <div className={`public-gallery-track ${block.layout === "carousel" || block.type === "carousel" ? "public-gallery-track--carousel" : "public-gallery-track--grid"}`} style={{ "--gallery-columns": block.columns || 3 }} dir={block.direction === "rtl" ? "rtl" : "ltr"}>
-          {tiles()}
-          {block.autoplay && (block.layout === "carousel" || block.type === "carousel") && <>{tiles(true)}</>}
-        </div>
-        {block.caption && <p className="public-gallery-caption">{block.caption}</p>}
-      </section>;
-    }
-    return <figure className={`public-media-block public-media-block--${block.image_size || "large"} public-media-block--align-${block.image_position || "center"} public-media-block--caption-${block.caption_position || "bottom"}`} key={index}>{block.caption && (block.caption_position === "top" || block.caption_position === "left") && <figcaption>{block.caption}</figcaption>}{block.image_url && <img src={block.image_url} alt={block.caption || item.title} loading="lazy" />}{block.caption && (block.caption_position === "bottom" || block.caption_position === "right" || !block.caption_position) && <figcaption>{block.caption}</figcaption>}</figure>;
-  });
-
   return (
     <main className="public-home">
       <header className="public-nav">
         <Link className="public-brand" to="/">
-          <span className="public-brand-mark">E</span>
+          <img className="public-brand-logo" src="/ecart-logo.png" alt="Logo ECART" />
           <span><strong>E.C.A.R.T</strong><small>Association de développement</small></span>
         </Link>
         <nav className="public-nav-links" aria-label="Navigation principale">
           <a href="#mission">Notre mission</a>
           <a href="#actions">Nos actions</a>
-          <a href="#galerie">Galerie</a>
           <a href="#contact">Contact</a>
         </nav>
         <Link className="public-login-button" to="/login">Espace membre <span aria-hidden="true">→</span></Link>
@@ -98,7 +83,7 @@ export default function PublicHome() {
             {latest.excerpt && <p className="public-latest-excerpt">{latest.excerpt}</p>}
             {latest.image_url && <img className="public-latest-cover" src={latest.image_url} alt={latest.title} />}
             <div className="public-featured-content">{latest.content}</div>
-            {renderMedia(latest)}
+            <PublicationBlocks item={latest} />
             <Link className="public-read-more" to={"/publications/" + latest.id}>Lire la publication complète →</Link>
           </article>
         }
@@ -148,16 +133,6 @@ export default function PublicHome() {
         <div className="public-partners"><strong>Partenariats et projets :</strong> nos interventions présentées comprennent notamment des collaborations avec la Fondation TANY MEVA et le projet MIONJO, le FID ainsi que des programmes soutenus par la Banque mondiale.</div>
       </section>
 
-      <section className="public-org-section" id="galerie">
-        <div className="public-org-heading">
-          <span className="public-org-eyebrow">Sur le terrain</span>
-          <h2>Nos équipes en action</h2>
-          <p>Quelques images des activités, des équipes et des communautés accompagnées par l’association.</p>
-        </div>
-        <div className="public-gallery-grid">
-          {fieldPhotos.map((photo) => <figure className="public-gallery-item" key={photo.src}><img src={photo.src} alt={photo.alt} loading="lazy" /><figcaption>{photo.caption}</figcaption></figure>)}
-        </div>
-      </section>
 
       <section className="public-org-section" id="contact">
         <div className="public-contact">
