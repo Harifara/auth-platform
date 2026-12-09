@@ -34,6 +34,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="publication",
-            index=models.Index(fields=["organization_id", "status", "-published_at"], name="publications_org_status_pub_idx"),
+            index=models.Index(fields=["organization_id", "status", "-published_at"], name="pub_org_stat_pub_idx"),
         ),
     ]
