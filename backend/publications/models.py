@@ -27,7 +27,7 @@ class Publication(models.Model):
 
     class Meta:
         ordering = ["-published_at", "-created_at"]
-        indexes = [models.Index(fields=["organization_id", "status", "-published_at"])]
+        indexes = [models.Index(fields=["organization_id", "status", "-published_at"], name="pub_org_stat_pub_idx")]
 
     def save(self, *args, **kwargs):
         if self.status == self.Status.PUBLISHED and self.published_at is None:
