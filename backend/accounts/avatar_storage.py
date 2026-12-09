@@ -6,6 +6,13 @@ import urllib.request
 
 
 BUCKET = "profile-avatars"
+BUCKET_CONFIG = {
+    "id": BUCKET,
+    "name": BUCKET,
+    "public": True,
+    "file_size_limit": 5242880,
+    "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
+}
 
 
 class AvatarStorageError(Exception):
@@ -37,21 +44,53 @@ def _request(url, key, method, body=None, content_type="application/json", extra
         detail = exc.read().decode("utf-8", errors="replace")
         if exc.code == 409:
             return b""
-        raise AvatarStorageError(f"Erreur du stockage des photos ({exc.code}).") from exc
+        # Keep the upstream reason in server logs and the API response so
+        # configuration errors can be diagnosed instead of hiding them.
+        raise AvatarStorageError(
+            f"Supabase Storage ({exc.code}): {detail[:500] or exc.reason}"
+        ) from exc
     except (urllib.error.URLError, TimeoutError) as exc:
-        raise AvatarStorageError("Le stockage des photos est momentanément inaccessible.") from exc
+        raise AvatarStorageError(
+            "Le stockage des photos est momentanément inaccessible."
+        ) from exc
 
 
 def ensure_bucket():
     base_url, key = _config()
-    payload = json.dumps({
-        "id": BUCKET,
-        "name": BUCKET,
-        "public": True,
-        "file_size_limit": 5242880,
-        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
-    }).encode()
-    _request(f"{base_url}/storage/v1/bucket", key, "POST", payload)
+    buckets_url = f"{base_url}/storage/v1/bucket"
+    existing = json.loads(_request(buckets_url, key, "GET") or b"[]")
+    bucket_exists = any(
+        item.get("id") == BUCKET or item.get("name") == BUCKET
+        for item in existing
+    )
+
+    payload = json.dumps(BUCKET_CONFIG).encode()
+    if bucket_exists:
+        # Keep an existing bucket compatible with profile image uploads.
+        _request(
+            f"{buckets_url}/{BUCKET}",
+            key,
+            "PUT",
+            payload,
+        )
+        return
+
+    try:
+        _request(buckets_url, key, "POST", payload)
+    except AvatarStorageError:
+        # Another request may have created the bucket between GET and POST.
+        latest = json.loads(_request(buckets_url, key, "GET") or b"[]")
+        if not any(
+            item.get("id") == BUCKET or item.get("name") == BUCKET
+            for item in latest
+        ):
+            raise
+        _request(
+            f"{buckets_url}/{BUCKET}",
+            key,
+            "PUT",
+            payload,
+        )
 
 
 def upload_avatar(user_id, filename, content_type, content):
