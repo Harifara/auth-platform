@@ -231,6 +231,18 @@ class AdminUserUpdateSerializer(serializers.ModelSerializer):
                     )
                 })
 
+            removing_superadmin = self.instance.is_superuser and not is_superuser
+            if removing_superadmin and not User.objects.filter(
+                is_superuser=True,
+                is_active=True,
+                account_status=User.AccountStatus.APPROVED,
+            ).exclude(pk=self.instance.pk).exists():
+                raise serializers.ValidationError({
+                    "is_superuser": (
+                        "Impossible de retirer le dernier superadministrateur actif."
+                    )
+                })
+
         return attrs
 
 # ============================================================
