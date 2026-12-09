@@ -33,6 +33,7 @@ export default function AppLayout() {
     finance: "Finance",
     hr: "Ressources humaines",
     administration: "Administration",
+    publication: "Publication",
   };
   const serviceLabel = user?.is_superuser
     ? "Tous les services"
@@ -49,7 +50,7 @@ export default function AppLayout() {
     ["/activity", "Mon activité"],
     ["/audit", "Journal d'audit"],
     ["/users", "Gestion des utilisateurs"],
-    ["/", "Tableau de bord"],
+    ["/workspace", "Tableau de bord"],
   ];
   const pageTitle = pageTitles.find(([path]) =>
     path === "/" ? location.pathname === "/" : location.pathname === path
@@ -91,8 +92,11 @@ export default function AppLayout() {
   };
 
   const links = [
-    { to: "/", label: "Tableau de bord", icon: "▦", end: true },
+    { to: "/workspace", label: "Tableau de bord", icon: "▦", end: true },
     { to: "/profile", label: "Mon profil", icon: "◉" },
+    ...(approved && (user?.is_superuser || user?.service_code === "publication")
+      ? [{ to: "/publication", label: "Publications", icon: "▤" }]
+      : []),
     ...(approved
       ? [
           { to: "/activity", label: "Mon activité", icon: "◷" },
