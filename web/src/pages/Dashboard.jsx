@@ -66,7 +66,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="mobile-download-card" aria-labelledby="mobile-download-title">
+      {canUseStock && <section className="mobile-download-card" aria-labelledby="mobile-download-title">
         <div className="mobile-download-copy">
           <span className="eyebrow">APPLICATION ANDROID</span>
           <h2 id="mobile-download-title">Emportez votre gestion de stock partout</h2>
@@ -81,7 +81,7 @@ export default function Dashboard() {
           <span aria-hidden="true">↓</span>
           Télécharger l'APK
         </a>
-      </section>
+      </section>}
 
       <section className={`status-card ${status.className}`}>
         <div className="status-icon" aria-hidden="true">
