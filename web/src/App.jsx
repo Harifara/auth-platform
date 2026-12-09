@@ -55,7 +55,15 @@ export default function App() {
 
         <Route element={<ApprovedOnly />}>
           <Route path="/activity" element={<Activity />} />
-          <Route element={<StockOnly />}><Route path="/stock" element={<StockManagement />} /></Route>
+          <Route element={<StockOnly />}>
+            <Route path="/stock" element={<StockManagement section="Vue d'ensemble" />} />
+            <Route path="/stock/products" element={<StockManagement section="Produits" />} />
+            <Route path="/stock/warehouses" element={<StockManagement section="Entrepôts" />} />
+            <Route path="/stock/inventory" element={<StockManagement section="Stocks" />} />
+            <Route path="/stock/expiry" element={<StockManagement section="Péremption" />} />
+            <Route path="/stock/movements" element={<StockManagement section="Mouvements" />} />
+            <Route path="/stock/members" element={<StockManagement section="Membres" />} />
+          </Route>
 
           <Route element={<AdminOnly />}>
             <Route path="/audit" element={<AuditLog />} />
