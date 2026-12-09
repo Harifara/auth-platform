@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -296,12 +297,13 @@ export default function Home() {
             onPress={() => router.push("/account")}
           >
             <View style={styles.accountAvatar}>
-              <Text style={styles.accountAvatarText}>
-                {(user.full_name || user.email || "U")
-                  .trim()
-                  .charAt(0)
-                  .toUpperCase()}
-              </Text>
+              {user.avatar_url ? (
+                <Image source={{ uri: user.avatar_url }} style={styles.accountAvatarImage} />
+              ) : (
+                <Text style={styles.accountAvatarText}>
+                  {(user.full_name || user.email || "U").trim().charAt(0).toUpperCase()}
+                </Text>
+              )}
             </View>
 
             <View style={styles.accountCardContent}>
@@ -785,6 +787,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  accountAvatarImage: { width: "100%", height: "100%", borderRadius: 22 },
   accountAvatarText: {
     color: "#14532D",
     fontSize: 23,
