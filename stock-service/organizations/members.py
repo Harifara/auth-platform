@@ -1,11 +1,14 @@
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, serializers, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from accounts.models import Membership, MembershipRole, Role
-from core.permissions import HasActiveOrganization, IsOrganizationAdmin
+from core.permissions import HasActiveOrganization, HasApprovedAccountToken, IsOrganizationAdmin
+from organizations.models import Organization
 
 
 class MembershipSerializer(serializers.ModelSerializer):
@@ -26,6 +29,50 @@ class MembershipSerializer(serializers.ModelSerializer):
 class InviteMemberSerializer(serializers.Serializer):
     user_id = serializers.UUIDField()
     role_id = serializers.UUIDField(required=False)
+
+
+class InvitationSerializer(serializers.ModelSerializer):
+    organization_id = serializers.UUIDField(source="organization.id", read_only=True)
+    organization_name = serializers.CharField(source="organization.name", read_only=True)
+    roles = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Membership
+        fields = ("id", "organization_id", "organization_name", "status", "joined_at", "roles")
+
+    def get_roles(self, obj):
+        return [
+            {"id": str(link.role_id), "name": link.role.name}
+            for link in obj.assigned_roles.select_related("role").all()
+        ]
+
+
+class MyInvitationsView(generics.ListAPIView):
+    serializer_class = InvitationSerializer
+    permission_classes = [IsAuthenticated, HasApprovedAccountToken]
+
+    def get_queryset(self):
+        return Membership.objects.filter(
+            user_id=self.request.user.id,
+            status=Membership.Status.INVITED,
+            organization__is_active=True,
+        ).select_related("organization").prefetch_related("assigned_roles__role")
+
+
+class AcceptInvitationView(APIView):
+    permission_classes = [IsAuthenticated, HasApprovedAccountToken]
+
+    def post(self, request, pk):
+        membership = get_object_or_404(
+            Membership.objects.select_related("organization"),
+            pk=pk,
+            user_id=request.user.id,
+            status=Membership.Status.INVITED,
+            organization__is_active=True,
+        )
+        membership.status = Membership.Status.ACTIVE
+        membership.save(update_fields=("status",))
+        return Response(InvitationSerializer(membership).data, status=status.HTTP_200_OK)
 
 
 class OrganizationMemberListCreateView(generics.ListCreateAPIView):
@@ -62,13 +109,12 @@ class OrganizationMemberListCreateView(generics.ListCreateAPIView):
                     )
                 except Role.DoesNotExist as exc:
                     raise ValidationError({"role_id": "Rôle introuvable."}) from exc
-                MembershipRole.objects.create(membership=membership, role=role)
             else:
                 role = Role.objects.filter(
                     organization=organization, name="Opérateur", is_active=True
                 ).first()
-                if role:
-                    MembershipRole.objects.create(membership=membership, role=role)
+            if role:
+                MembershipRole.objects.create(membership=membership, role=role)
 
         return Response(
             self.get_serializer(membership).data,
@@ -89,16 +135,32 @@ class OrganizationMemberDetailView(generics.RetrieveUpdateAPIView):
         membership = self.get_object()
         is_self = str(membership.user_id) == str(request.user.id)
         status_value = request.data.get("status")
+        role_id = request.data.get("role_id")
 
         if is_self:
-            if membership.status != Membership.Status.INVITED or status_value != Membership.Status.ACTIVE:
+            if membership.status != Membership.Status.INVITED or status_value != Membership.Status.ACTIVE or role_id:
                 raise ValidationError("Vous ne pouvez accepter que votre propre invitation.")
         elif not IsOrganizationAdmin().has_permission(request, self):
             raise ValidationError("Seul un administrateur peut modifier les adhésions.")
 
-        allowed = {choice for choice, _label in Membership.Status.choices}
-        if status_value not in allowed:
-            raise ValidationError({"status": "Statut d'adhésion invalide."})
-        membership.status = status_value
-        membership.save(update_fields=("status",))
+        if status_value is not None:
+            allowed = {choice for choice, _label in Membership.Status.choices}
+            if status_value not in allowed:
+                raise ValidationError({"status": "Statut d'adhésion invalide."})
+            membership.status = status_value
+            membership.save(update_fields=("status",))
+
+        if role_id:
+            try:
+                role = Role.objects.get(
+                    pk=role_id,
+                    organization=request.organization,
+                    is_active=True,
+                )
+            except Role.DoesNotExist as exc:
+                raise ValidationError({"role_id": "Rôle introuvable."}) from exc
+            with transaction.atomic():
+                membership.assigned_roles.all().delete()
+                MembershipRole.objects.create(membership=membership, role=role)
+
         return Response(self.get_serializer(membership).data)
