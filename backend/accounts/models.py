@@ -89,6 +89,7 @@ class User(AbstractBaseUser, PermissionsMixin):
             ("finance", "Finance"),
             ("hr", "Ressources humaines"),
             ("administration", "Administration"),
+            ("publication", "Publication"),
         ),
     )
 
