@@ -50,6 +50,7 @@ export default function AppLayout() {
     ["/activity", "Mon activité"],
     ["/audit", "Journal d'audit"],
     ["/users", "Gestion des utilisateurs"],
+    ["/publication", "Gestion des publications"],
     ["/workspace", "Tableau de bord"],
   ];
   const pageTitle = pageTitles.find(([path]) =>
