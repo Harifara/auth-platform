@@ -21,6 +21,9 @@ export type User = {
   role: string;
   account_status?: AccountStatus;
   is_email_verified: boolean;
+  is_superuser?: boolean;
+  organization_id?: string | null;
+  service_code?: string;
   date_joined: string;
 };
 
