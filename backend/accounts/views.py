@@ -378,6 +378,34 @@ class ResendVerificationView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class StockOrganizationCandidatesView(generics.ListAPIView):
+    """Comptes Stock actifs et approuvés de l'organisation de l'utilisateur."""
+
+    serializer_class = s.StockMemberCandidateSerializer
+    permission_classes = [IsApprovedAccount]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser:
+            organization_id = self.request.query_params.get("organization_id")
+        else:
+            if user.service_code != "stock" or not user.organization_id:
+                from rest_framework.exceptions import PermissionDenied
+                raise PermissionDenied("Accès réservé aux utilisateurs du service Stock.")
+            organization_id = str(user.organization_id)
+
+        if not organization_id:
+            return User.objects.none()
+
+        return User.objects.filter(
+            organization_id=organization_id,
+            service_code="stock",
+            account_status=User.AccountStatus.APPROVED,
+            is_active=True,
+            is_superuser=False,
+        ).order_by("full_name", "email")
+
+
 class AdminUserListView(generics.ListAPIView):
     """
     Liste tous les comptes pour les administrateurs approuvÃ©s.
