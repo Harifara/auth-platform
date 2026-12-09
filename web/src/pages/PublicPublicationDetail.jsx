@@ -35,7 +35,7 @@ export default function PublicPublicationDetail() {
           </div>
         </article>}
       </section>
-      <footer className="public-footer"><Link className="public-brand" to="/"><span className="public-brand-mark">E</span><span><strong>E.C.A.R.T</strong><small>Plateforme de gestion</small></span></Link><span>© {new Date().getFullYear()} E.C.A.R.T. Tous droits réservés.</span><Link to="/login">Accès à la plateforme</Link></footer>
+      <footer className="public-footer"><Link className="public-brand" to="/"><img className="public-brand-logo" src="/ecart-logo.png" alt="Logo ECART" /><span><strong>E.C.A.R.T</strong><small>Plateforme de gestion</small></span></Link><span>© {new Date().getFullYear()} E.C.A.R.T. Tous droits réservés.</span><Link to="/login">Accès à la plateforme</Link></footer>
     </main>
   );
 }
