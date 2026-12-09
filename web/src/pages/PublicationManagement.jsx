@@ -56,7 +56,7 @@ export default function PublicationManagement() {
       excerpt: item.excerpt || "",
       content: item.content,
       image_url: item.image_url || "",
-      media_blocks: (item.media_blocks || []).map((block) => ({ image_size: "large", image_position: "center", caption_position: "bottom", ...block, local_id: makeId(), preview_url: block.image_url })),
+      media_blocks: (item.media_blocks || []).map((block) => ({ image_size: "large", image_position: "center", caption_position: "bottom", ...block, local_id: makeId(), preview_url: block.image_url, images: (block.images || []).map((image) => ({ ...image, preview_url: image.image_url })) })),
       category: item.category || "",
       status: item.status,
     });
@@ -218,7 +218,12 @@ export default function PublicationManagement() {
                 <label>Défilement automatique<select value={block.autoplay ? "yes" : "no"} onChange={(e) => updateBlock(block.local_id, "autoplay", e.target.value === "yes")}><option value="no">Non, manuel</option><option value="yes">Oui</option></select></label>
               </div>
               <label>Légende commune<textarea rows="3" value={block.caption || ""} onChange={(e) => updateBlock(block.local_id, "caption", e.target.value)} placeholder="Une seule légende pour toutes les photos de cette galerie…" /></label>
-              <label>Ajouter d'autres photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { const extra = Array.from(e.target.files || []); const valid = extra.filter((file) => ACCEPTED_TYPES.includes(file.type) && file.size <= MAX_IMAGE_SIZE); if (valid.length) { notify({ type: "info", title: "Ajout de photos", message: "Pour conserver une galerie cohérente, importez les photos supplémentaires avec le bouton principal." }); } e.target.value = ""; }} /></label>
+              <div className="publication-layout-controls">
+                <label>Position de la galerie<select value={block.image_position || "center"} onChange={(e) => updateBlock(block.local_id, "image_position", e.target.value)}><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option></select></label>
+                <label>Taille de la galerie<select value={block.image_size || "full"} onChange={(e) => updateBlock(block.local_id, "image_size", e.target.value)}><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option><option value="full">Pleine largeur</option></select></label>
+                <label>Position de la légende<select value={block.caption_position || "bottom"} onChange={(e) => updateBlock(block.local_id, "caption_position", e.target.value)}><option value="top">Au-dessus</option><option value="bottom">En dessous</option><option value="left">À gauche</option><option value="right">À droite</option></select></label>
+              </div>
+              
             </> : <>
               {block.preview_url && <img className="publication-media-preview" src={block.preview_url} alt={"Aperçu photo " + (index + 1)} />}
               <div className="publication-layout-controls"><label>Taille de la photo<select value={block.image_size || "large"} onChange={(e) => updateBlock(block.local_id, "image_size", e.target.value)}><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option><option value="full">Pleine largeur</option></select></label><label>Position de la photo<select value={block.image_position || "center"} onChange={(e) => updateBlock(block.local_id, "image_position", e.target.value)}><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option></select></label><label>Position du texte / légende<select value={block.caption_position || "bottom"} onChange={(e) => updateBlock(block.local_id, "caption_position", e.target.value)}><option value="left">À gauche de la photo</option><option value="right">À droite de la photo</option><option value="top">Au-dessus de la photo</option><option value="bottom">En dessous de la photo</option></select></label></div>
