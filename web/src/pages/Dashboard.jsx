@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+﻿import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
 
 const STATUS = {
@@ -45,6 +45,7 @@ export default function Dashboard() {
   const approved = user?.account_status === "approved";
   const emailVerified = Boolean(user?.is_email_verified);
   const canUseStock = user?.is_superuser || user?.service_code === "stock";
+  if (approved && !user?.is_superuser && user?.service_code === "stock") return <Navigate to="/stock" replace />;
 
   return (
     <div className="dashboard">
