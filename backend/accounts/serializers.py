@@ -31,6 +31,7 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
             "account_status",
             "is_email_verified",
+            "is_superuser",
             "date_joined",
         )
 
