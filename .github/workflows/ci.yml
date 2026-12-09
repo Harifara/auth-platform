@@ -80,3 +80,12 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  container-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build authentication API image
+        run: docker build -t auth-platform-backend ./backend
+      - name: Build stock API image
+        run: docker build -t auth-platform-stock ./stock-service
