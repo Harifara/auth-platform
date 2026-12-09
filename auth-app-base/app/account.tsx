@@ -1,5 +1,8 @@
 ﻿import { Link } from "expo-router";
+import * as ImagePicker from "expo-image-picker";
+import { useState } from "react";
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -83,9 +86,52 @@ function InformationRow({
 }
 
 export default function Account() {
-  const { user } = useAuth();
+  const { user, updateAvatar, removeAvatar } = useAuth();
+  const [avatarBusy, setAvatarBusy] = useState(false);
 
   if (!user) return null;
+
+  const chooseAvatar = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert("Autorisation requise", "Autorisez ECART à accéder à vos photos pour choisir une image.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    const asset = result.assets[0];
+    const mimeType = asset.mimeType || "image/jpeg";
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+      Alert.alert("Format non accepté", "Utilisez une image JPG, PNG ou WEBP.");
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      await updateAvatar(asset.uri, mimeType);
+      Alert.alert("Photo mise à jour", "Votre photo de profil a été enregistrée.");
+    } catch (error: any) {
+      Alert.alert("Envoi impossible", error?.message || "Impossible d'enregistrer la photo.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const deleteAvatar = async () => {
+    setAvatarBusy(true);
+    try {
+      await removeAvatar();
+      Alert.alert("Photo supprimée", "Votre photo de profil a été supprimée.");
+    } catch (error: any) {
+      Alert.alert("Suppression impossible", error?.message || "Impossible de supprimer la photo.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
   const status = STATUS[user.account_status ?? "pending"] ?? STATUS.pending;
   const role = ROLE_LABELS[user.role] ?? user.role;
@@ -126,6 +172,15 @@ export default function Account() {
                 <Text style={styles.avatarText}>{initial}</Text>
               )}
             </View>
+            <Pressable style={styles.avatarActionButton} onPress={chooseAvatar} disabled={avatarBusy}>
+              <Text style={styles.avatarActionText}>{avatarBusy ? "En cours..." : user.avatar_url ? "Changer la photo" : "Ajouter une photo"}</Text>
+            </Pressable>
+            {user.avatar_url ? (
+              <Pressable style={styles.avatarDeleteButton} onPress={deleteAvatar} disabled={avatarBusy}>
+                <Text style={styles.avatarDeleteText}>Supprimer la photo</Text>
+              </Pressable>
+            ) : null}
+            <Text style={styles.avatarHint}>JPG, PNG ou WEBP · 5 Mo maximum</Text>
 
             <Text style={styles.profileName}>
               {user.full_name || "Utilisateur"}
@@ -293,6 +348,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     elevation: 3,
   },
+  avatarActionButton: { backgroundColor: GREEN, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, marginTop: 5 },
+  avatarActionText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  avatarDeleteButton: { paddingHorizontal: 12, paddingVertical: 8 },
+  avatarDeleteText: { color: "#b91c1c", fontSize: 11, fontWeight: "700" },
+  avatarHint: { color: "#64748b", fontSize: 10 },
   avatarImage: {
     width: "100%",
     height: "100%",
