@@ -71,6 +71,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
     full_name = models.CharField(max_length=150, blank=True)
     phone = models.CharField(max_length=30, blank=True)
+    avatar_url = models.URLField(max_length=600, blank=True)
+    avatar_path = models.CharField(max_length=300, blank=True)
 
     role = models.CharField(
         max_length=20,
