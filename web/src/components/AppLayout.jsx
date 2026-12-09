@@ -67,7 +67,15 @@ export default function AppLayout() {
     ...(approved
       ? [
           { to: "/activity", label: "Mon activité", icon: "◷" },
-          ...(canUseStock ? [{ to: "/stock", label: "Gestion de stock", icon: "▦" }] : []),
+          ...(canUseStock ? [
+      { to: "/stock", label: "Vue d'ensemble", icon: "▦", end: true },
+      { to: "/stock/products", label: "Produits", icon: "▣", stockSub: true },
+      { to: "/stock/warehouses", label: "Entrepôts", icon: "▤", stockSub: true },
+      { to: "/stock/inventory", label: "Stocks", icon: "▥", stockSub: true },
+      { to: "/stock/expiry", label: "Péremption", icon: "◷", stockSub: true },
+      { to: "/stock/movements", label: "Mouvements", icon: "⇄", stockSub: true },
+      { to: "/stock/members", label: "Membres", icon: "♙", stockSub: true },
+    ] : []),
         ]
       : []),
     ...(approved && isAdmin
@@ -102,7 +110,7 @@ export default function AppLayout() {
               to={link.to}
               end={link.end}
               className={({ isActive }) =>
-                isActive ? "side-link active" : "side-link"
+                isActive ? (link.stockSub ? "side-link stock-sub-link active" : "side-link active") : (link.stockSub ? "side-link stock-sub-link" : "side-link")
               }
             >
               <span className="side-icon" aria-hidden="true">
