@@ -43,7 +43,9 @@ export default function Dashboard() {
 
   const status = STATUS[user?.account_status] || STATUS.pending;
   const approved = user?.account_status === "approved";
-  const emailVerified = Boolean(user?.is_email_verified);\n  const canUseStock = user?.is_superuser || user?.service_code === "stock";
+  const emailVerified = Boolean(user?.is_email_verified);
+  const canUseStock = user?.is_superuser || user?.service_code === "stock";
+  const canUseStock = user?.is_superuser || user?.service_code === "stock";
 
   return (
     <div className="dashboard">
@@ -134,7 +136,7 @@ export default function Dashboard() {
             </Link>
           </article>
 
-          {approved && (
+          {approved && canUseStock && (
             <article className="info-card">
               <span className="info-icon" aria-hidden="true">▦</span>
               <span className="info-label">Gestion métier</span>
