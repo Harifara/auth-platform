@@ -51,6 +51,7 @@ const SERVICE_CONFIG = {
     status: "Les outils de gestion des ressources humaines sont en cours de préparation.",
     icon: "♙",
   },
+  publication: { label: "Publication", description: "Espace de création et de gestion des publications publiques de votre organisation.", status: "Le service Publication permet de préparer et diffuser les actualités de votre organisation.", icon: "▤" },
   administration: {
     label: "Administration",
     description: "Espace de travail dédié à l'administration de votre organisation.",
@@ -122,7 +123,9 @@ export default function Dashboard() {
         </span>
       </section>
 
-      {approved && assignedService && (
+      {approved && assignedService && user?.service_code === "publication" && <section className="service-readiness-card"><div className="service-readiness-icon">▤</div><div className="service-readiness-copy"><span className="eyebrow">VOTRE SERVICE</span><h2>Publication</h2><p>Créez et diffusez les actualités de votre organisation sur la page d’accueil publique.</p></div><Link to="/publication" className="text-link">Gérer les publications →</Link></section>}
+
+      {approved && assignedService && user?.service_code !== "publication" && (
         <section className="service-readiness-card">
           <div className="service-readiness-icon" aria-hidden="true">{assignedService.icon}</div>
           <div className="service-readiness-copy">
