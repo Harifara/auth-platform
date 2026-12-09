@@ -28,6 +28,7 @@ urlpatterns = [
     path("auth/me/avatar/", views.ProfileAvatarView.as_view()),
 
     # Administration des comptes
+    path("organizations/stock-member-candidates/", views.StockOrganizationCandidatesView.as_view()),
     path("admin/users/", views.AdminUserListView.as_view()),
     path("admin/users/<uuid:pk>/", views.AdminUserDetailView.as_view()),
     path("admin/permissions/", views.AdminPermissionListView.as_view()),
