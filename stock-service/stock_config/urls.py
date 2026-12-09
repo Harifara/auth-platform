@@ -4,7 +4,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
-from inventory.views import InventoryViewSet
+from inventory.views import InventoryViewSet, StockBatchViewSet
 from movements.views import StockMovementViewSet
 from products.views import CategoryViewSet, ProductViewSet, UnitViewSet
 from warehouses.views import WarehouseViewSet
@@ -15,6 +15,7 @@ router.register("units", UnitViewSet, basename="unit")
 router.register("products", ProductViewSet, basename="product")
 router.register("warehouses", WarehouseViewSet, basename="warehouse")
 router.register("inventory", InventoryViewSet, basename="inventory")
+router.register("batches", StockBatchViewSet, basename="stock-batch")
 router.register("movements", StockMovementViewSet, basename="movement")
 
 def health(_request):
