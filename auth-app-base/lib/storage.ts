@@ -18,6 +18,7 @@ export type User = {
   email: string;
   full_name: string;
   phone: string;
+  avatar_url?: string;
   role: string;
   account_status?: AccountStatus;
   is_email_verified: boolean;
