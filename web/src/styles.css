@@ -565,3 +565,26 @@ button:not(:disabled):active { transform:translateY(1px); }
 .admin-user-identity strong,.admin-user-identity small { display:block; }
 
 .sidebar-user .avatar img { display:block; width:100%; height:100%; border-radius:inherit; object-fit:cover; }
+
+/* Tableau de bord métier Stock */
+.stock-dashboard-stats { grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); }
+.stock-dashboard-stats article { min-height:108px; justify-content:space-between; gap:8px; }
+.stock-dashboard-stats article strong { font-size:clamp(22px,2.5vw,29px); }
+.stock-dashboard-stats article small { color:#8492a6; font-size:10px; line-height:1.5; }
+.stock-analytics-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.stock-chart-panel { min-width:0; }
+.stock-panel-heading p { margin:5px 0 0; color:#8492a6; font-size:10px; }
+.stock-bars { display:flex; flex-direction:column; gap:15px; margin-top:20px; }
+.stock-bar-row { display:grid; grid-template-columns:85px minmax(40px,1fr) 28px; align-items:center; gap:10px; color:#64748b; font-size:10px; }
+.stock-bar-row strong { color:#172033; text-align:right; font-size:11px; }
+.stock-bar-track { height:9px; overflow:hidden; border-radius:20px; background:#edf2f7; }
+.stock-bar-track i { display:block; height:100%; border-radius:20px; background:linear-gradient(90deg,#15803d,#4ade80); }
+.stock-alert-summary { display:flex; flex-direction:column; margin-top:8px; }
+.stock-alert-summary > div { display:grid; grid-template-columns:10px 1fr auto; align-items:center; gap:10px; padding:13px 0; border-bottom:1px solid #edf1f5; color:#64748b; font-size:11px; }
+.stock-alert-summary > div:last-child { border-bottom:0; }
+.stock-alert-summary strong { color:#172033; font-size:16px; }
+.stock-alert-dot { width:9px; height:9px; border-radius:50%; background:#eab308; }
+.stock-alert-dot.danger { background:#dc2626; }
+.stock-alert-dot.warning { background:#f59e0b; }
+.stock-alert-dot.expired { background:#7f1d1d; }
+@media(max-width:760px) { .stock-analytics-grid { grid-template-columns:1fr; } }
