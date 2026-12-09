@@ -120,7 +120,12 @@ export default function PublicationManagement() {
   };
 
   const addFiles = (fileList) => {
-    Array.from(fileList || []).forEach((file) => {
+    const selected = Array.from(fileList || []);
+    const remaining = 20 - form.media_blocks.length;
+    if (selected.length > remaining) {
+      notify({ type: "error", title: "Limite de photos", message: "Une publication peut contenir 20 photos maximum. Il vous reste " + Math.max(0, remaining) + " emplacement(s)." });
+    }
+    selected.slice(0, Math.max(0, remaining)).forEach((file) => {
       const id = makeId();
       uploadImage(file, id, "block");
     });
