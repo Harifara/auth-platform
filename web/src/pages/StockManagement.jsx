@@ -32,6 +32,7 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
   const [members, setMembers] = useState([]);
   const [roles, setRoles] = useState([]);
 
+  const [modal, setModal] = useState("");
   const [editingProductId, setEditingProductId] = useState("");
   const [editingWarehouseId, setEditingWarehouseId] = useState("");
   const [orgName, setOrgName] = useState("");
@@ -153,7 +154,7 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
       name: productName.trim(), sku: productSku.trim(), unit: unit.id, category: productCategory || null,
       minimum_stock: minimumStock || "0", ...(purchasePrice.trim() !== "" ? { purchase_price: purchasePrice } : {}), product_type: productType, track_expiry: productType === "consumable" && trackExpiry, is_active: true,
     }});
-    setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice(""); setProductCategory(""); setProductType("durable"); setTrackExpiry(false); setEditingProductId("");
+    setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice(""); setProductCategory(""); setProductType("durable"); setTrackExpiry(false); setEditingProductId(""); setModal("");
   }, editingProductId ? "Produit modifié." : "Produit enregistré.");
   const createWarehouse = () => run(async () => {
     if (!warehouseName.trim() || !warehouseCode.trim()) throw new Error("Le nom et le code du dépôt sont obligatoires.");
@@ -280,7 +281,8 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
           </div>}
 
           {!loading && tab === "Produits" && <div className="stock-content">
-            <section className="stock-panel"><h2>Ajouter un produit</h2><div className="stock-form-grid">
+            <section className="stock-panel"><div className="stock-panel-heading"><div><h2>Catalogue des produits ({products.length})</h2><p>Références enregistrées dans cette organisation.</p></div><button className="stock-primary-button" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setProductCategory(""); setProductType("durable"); setTrackExpiry(false); setMinimumStock("0"); setPurchasePrice(""); setModal("product"); }}>+ Ajouter un produit</button></div><StockTable headers={["Produit", "Référence", "Type", "Catégorie", "Seuil minimum", "Actions"]} data={products.map((item) => [item.name, item.sku, item.product_type === "consumable" ? "Consommable" : "Non consommable", categories.find((c) => c.id === item.category)?.name || "—", item.minimum_stock, <div className="stock-record-actions"><button className="small-button" onClick={() => { setProductName(item.name); setProductSku(item.sku); setProductCategory(item.category || ""); setProductType(item.product_type || "durable"); setTrackExpiry(Boolean(item.track_expiry)); setMinimumStock(item.minimum_stock); setPurchasePrice(item.purchase_price ?? ""); setEditingProductId(item.id); setModal("product"); }}>Modifier</button><button className="small-button danger" onClick={() => { if (window.confirm("Confirmer la suppression de ce produit ?")) run(async () => stockApi("/products/" + item.id + "/", { method: "DELETE" }), "Produit supprimé."); }}>Supprimer</button></div>])} /></section>
+            {modal === "product" && <div className="stock-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(""); }}><section className="stock-modal" role="dialog" aria-modal="true"><div className="stock-modal-heading"><h2>{editingProductId ? "Modifier le produit" : "Ajouter un produit"}</h2><button className="stock-modal-close" onClick={() => setModal("")} aria-label="Fermer">×</button></div><div className="stock-form-grid">
               <input value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="Nom du produit" />
               <input value={productSku} onChange={(e) => setProductSku(e.target.value)} placeholder="Référence / SKU" />
               <select value={productCategory} onChange={(e) => setProductCategory(e.target.value)}><option value="">Sans catégorie</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
@@ -288,9 +290,8 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
               {productType === "consumable" && <label className="stock-inline-check"><input type="checkbox" checked={trackExpiry} onChange={(e) => setTrackExpiry(e.target.checked)} /> Suivre la date de péremption par lot</label>}
               <input type="number" min="0" step="0.001" value={minimumStock} onChange={(e) => setMinimumStock(e.target.value)} placeholder="Stock minimum" />
               <input type="number" min="0" step="0.01" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder="Prix d’achat" />
-              <button disabled={busy} onClick={createProduct}>{editingProductId ? "Enregistrer les modifications" : "Enregistrer le produit"}</button>
-              {editingProductId && <button className="secondary" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice(""); setProductCategory(""); setProductType("durable"); setTrackExpiry(false); }}>Annuler</button>}
-            </div></section>
+              <div className="stock-modal-actions"><button className="secondary" onClick={() => setModal("")}>Annuler</button><button disabled={busy} onClick={createProduct}>{editingProductId ? "Enregistrer les modifications" : "Enregistrer le produit"}</button></div>
+            </div></section></div>}
             <section className="stock-panel"><h2>Catégories et unités</h2><div className="stock-form-grid">
               <input value={categoryName} onChange={(e) => setCategoryName(e.target.value)} placeholder="Nouvelle catégorie" />
               <button disabled={busy} onClick={createCategory}>Créer catégorie</button>
@@ -298,16 +299,7 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
               <input value={unitSymbol} onChange={(e) => setUnitSymbol(e.target.value)} placeholder="Symbole" />
               <button disabled={busy} onClick={createUnit}>Créer unité</button>
             </div></section>
-            <section className="stock-panel"><h2>Catalogue ({products.length})</h2><div className="stock-record-list">
-              {products.map((item) => <div className="stock-record" key={item.id}>
-                <div><strong>{item.name}</strong><small>{item.sku} · {item.product_type === "consumable" ? "Consommable" : "Non consommable"}{item.track_expiry ? " · Péremption suivie" : ""} · seuil {item.minimum_stock}</small></div>
-                <div className="stock-record-actions">
-                  <button className="small-button" onClick={() => { setProductName(item.name); setProductSku(item.sku); setProductCategory(item.category || ""); setProductType(item.product_type || "durable"); setTrackExpiry(Boolean(item.track_expiry)); setMinimumStock(item.minimum_stock); setPurchasePrice(item.purchase_price ?? ""); setEditingProductId(item.id); }}>Modifier</button>
-                  <button className="small-button danger" onClick={() => run(async () => stockApi("/products/" + item.id + "/", { method: "DELETE" }), "Produit supprimé.")}>Supprimer</button>
-                </div>
-              </div>)}
-              {!products.length && <p className="stock-muted">Aucun produit.</p>}
-            </div></section>
+
           </div>}
 
           {!loading && tab === "Entrepôts" && <div className="stock-content">
