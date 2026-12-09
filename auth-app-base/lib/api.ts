@@ -31,18 +31,26 @@ export const setSessionExpiredHandler = (fn: () => void) => {
   onSessionExpired = fn;
 };
 
-async function send(path: string, method: string, body?: unknown, access?: string) {
+async function send(
+  path: string,
+  method: string,
+  body?: unknown,
+  access?: string,
+  baseUrl: string = API_URL,
+  extraHeaders: Record<string, string> = {}
+) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60000) // laisse le temps à un serveur Render gratuit de se réveiller;
+  const timer = setTimeout(() => controller.abort(), 60000);
   try {
-    return await fetch(`${API_URL}${path}`, {
+    return await fetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
       method,
       headers: {
         "Content-Type": "application/json",
         "X-Client": "mobile",
+        ...extraHeaders,
         ...(access ? { Authorization: `Bearer ${access}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
   } catch {
@@ -54,7 +62,6 @@ async function send(path: string, method: string, body?: unknown, access?: strin
 
 let refreshing: Promise<void> | null = null;
 
-/** Rafraîchit les tokens. NetworkError => on garde la session (mode hors ligne). */
 function refreshTokens(): Promise<void> {
   if (!refreshing) {
     refreshing = (async () => {
@@ -62,8 +69,8 @@ function refreshTokens(): Promise<void> {
       if (!tokens) throw new ApiError(401, null);
       const res = await send("/auth/token/refresh/", "POST", { refresh: tokens.refresh });
       if (!res.ok) throw new ApiError(res.status, null);
-      const d = await res.json();
-      await storage.setTokens({ access: d.access, refresh: d.refresh ?? tokens.refresh });
+      const data = await res.json();
+      await storage.setTokens({ access: data.access, refresh: data.refresh ?? tokens.refresh });
     })().finally(() => {
       refreshing = null;
     });
@@ -73,23 +80,41 @@ function refreshTokens(): Promise<void> {
 
 export async function api<T = any>(
   path: string,
-  opts: { method?: string; body?: unknown; auth?: boolean } = {}
+  opts: {
+    method?: string;
+    body?: unknown;
+    auth?: boolean;
+    baseUrl?: string;
+    headers?: Record<string, string>;
+  } = {}
 ): Promise<T> {
-  const { method = "GET", body, auth = true } = opts;
+  const {
+    method = "GET",
+    body,
+    auth = true,
+    baseUrl = API_URL,
+    headers = {},
+  } = opts;
   const tokens = auth ? await storage.getTokens() : null;
-  let res = await send(path, method, body, tokens?.access);
+  let res = await send(path, method, body, tokens?.access, baseUrl, headers);
 
   if (res.status === 401 && auth && tokens) {
     try {
       await refreshTokens();
-    } catch (e) {
-      if (e instanceof NetworkError) throw e;
-      // refresh refusé par le serveur : session réellement expirée/révoquée
+    } catch (error) {
+      if (error instanceof NetworkError) throw error;
       await storage.clear();
       onSessionExpired?.();
       throw new ApiError(401, { detail: "Session expirée, reconnectez-vous." });
     }
-    res = await send(path, method, body, (await storage.getTokens())?.access);
+    res = await send(
+      path,
+      method,
+      body,
+      (await storage.getTokens())?.access,
+      baseUrl,
+      headers
+    );
   }
 
   if (res.status === 204) return null as T;

@@ -320,6 +320,24 @@ export default function Home() {
         </View>
 
 
+        <View style={styles.section}>
+          <SectionTitle
+            title="Gestion de stock"
+            subtitle="Accédez à vos organisations, produits, entrepôts et mouvements."
+          />
+          <Pressable
+            style={({ pressed }) => [
+              styles.primaryButton,
+              pressed && styles.pressedButton,
+            ]}
+            onPress={() => router.push("/stock")}
+            accessibilityRole="button"
+          >
+            <Text style={styles.buttonSymbol}>▦</Text>
+            <Text style={styles.primaryButtonText}>Ouvrir la gestion de stock</Text>
+          </Pressable>
+        </View>
+
         {/* ACTIVITÉS RÉCENTES */}
         <View style={styles.section}>
           <View style={styles.activityHeader}>

@@ -1,4 +1,4 @@
-﻿import * as SplashScreen from "expo-splash-screen";
+import * as SplashScreen from "expo-splash-screen";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -19,9 +19,7 @@ function RootNavigator() {
   }, []);
 
   useEffect(() => {
-    if (showSplash !== null) {
-      SplashScreen.hideAsync();
-    }
+    if (showSplash !== null) SplashScreen.hideAsync();
   }, [showSplash]);
 
   if (showSplash === null) return null;
@@ -33,22 +31,16 @@ function RootNavigator() {
           <Stack.Protected guard={!!user}>
             <Stack.Screen name="index" />
             <Stack.Screen name="account" />
+            <Stack.Screen name="stock" />
           </Stack.Protected>
-
           <Stack.Protected guard={!user}>
             <Stack.Screen name="login" />
             <Stack.Screen name="register" />
           </Stack.Protected>
         </Stack>
       )}
-
       {showSplash && (
-        <SplashAnimation
-          onFinish={() => {
-            markSplashSeen();
-            setShowSplash(false);
-          }}
-        />
+        <SplashAnimation onFinish={() => { markSplashSeen(); setShowSplash(false); }} />
       )}
     </View>
   );
