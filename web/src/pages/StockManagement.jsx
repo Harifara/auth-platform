@@ -162,7 +162,7 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
     await stockApi(path, { method: editingWarehouseId ? "PATCH" : "POST", body: {
       name: warehouseName.trim(), code: warehouseCode.trim(), warehouse_type: warehouses.find((item) => item.id === editingWarehouseId)?.warehouse_type || "local", is_active: true,
     }});
-    setWarehouseName(""); setWarehouseCode(""); setEditingWarehouseId("");
+    setWarehouseName(""); setWarehouseCode(""); setEditingWarehouseId(""); setModal("");
   }, editingWarehouseId ? "Entrepôt modifié." : "Entrepôt créé.");
   const createMovement = () => run(async () => {
     const qty = Number(quantity.replace(",", "."));
@@ -180,7 +180,7 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
     };
     const movement = await stockApi("/movements/", { method: "POST", body: payload });
     await stockApi("/movements/" + movement.id + "/validate/", { method: "POST", body: {} });
-    setQuantity("1"); setReference(""); setBatchNumber(""); setExpiryDate("");
+    setQuantity("1"); setReference(""); setBatchNumber(""); setExpiryDate(""); setModal("");
   }, "Mouvement validé et stock actualisé.");
 
   const inviteMember = () => run(async () => {
@@ -188,7 +188,7 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
     await stockApi("/members/", { method: "POST", body: {
       user_id: inviteUserId.trim(), ...(inviteRole ? { role_id: inviteRole } : {}),
     }});
-    setInviteUserId(""); await loadMembers();
+    setInviteUserId(""); setModal(""); await loadMembers();
   }, "Invitation créée. Le membre devra l'accepter.");
 
   const acceptInvitation = async (id) => {
@@ -303,22 +303,14 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
           </div>}
 
           {!loading && tab === "Entrepôts" && <div className="stock-content">
-            <section className="stock-panel"><h2>Créer un entrepôt</h2><div className="stock-form-grid">
+            <section className="stock-panel"><div className="stock-panel-heading"><div><h2>Entrepôts ({warehouses.length})</h2><p>Lieux de stockage de l'organisation.</p></div><button className="stock-primary-button" onClick={() => { setEditingWarehouseId(""); setWarehouseName(""); setWarehouseCode(""); setModal("warehouse"); }}>+ Ajouter un entrepôt</button></div>
+              <StockTable headers={["Nom", "Code", "Type", "Actions"]} data={warehouses.map((item) => [item.name, item.code, item.warehouse_type, <div className="stock-record-actions"><button className="small-button" onClick={() => { setWarehouseName(item.name); setWarehouseCode(item.code); setEditingWarehouseId(item.id); setModal("warehouse"); }}>Modifier</button><button className="small-button danger" onClick={() => { if (window.confirm("Confirmer la suppression de cet entrepôt ?")) run(async () => stockApi("/warehouses/" + item.id + "/", { method: "DELETE" }), "Entrepôt supprimé."); }}>Supprimer</button></div>])} />
+            </section>
+            {modal === "warehouse" && <div className="stock-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(""); }}><section className="stock-modal" role="dialog" aria-modal="true"><div className="stock-modal-heading"><h2>{editingWarehouseId ? "Modifier l'entrepôt" : "Ajouter un entrepôt"}</h2><button className="stock-modal-close" onClick={() => setModal("")} aria-label="Fermer">×</button></div><div className="stock-form-grid">
               <input value={warehouseName} onChange={(e) => setWarehouseName(e.target.value)} placeholder="Nom du dépôt" />
               <input value={warehouseCode} onChange={(e) => setWarehouseCode(e.target.value)} placeholder="Code unique" />
-              <button disabled={busy} onClick={createWarehouse}>{editingWarehouseId ? "Enregistrer les modifications" : "Créer l'entrepôt"}</button>
-              {editingWarehouseId && <button className="secondary" onClick={() => { setEditingWarehouseId(""); setWarehouseName(""); setWarehouseCode(""); }}>Annuler</button>}
-            </div></section>
-            <section className="stock-panel"><h2>Entrepôts ({warehouses.length})</h2><div className="stock-record-list">
-              {warehouses.map((item) => <div className="stock-record" key={item.id}>
-                <div><strong>{item.name}</strong><small>{item.code} · {item.warehouse_type}</small></div>
-                <div className="stock-record-actions">
-                  <button className="small-button" onClick={() => { setWarehouseName(item.name); setWarehouseCode(item.code); setEditingWarehouseId(item.id); }}>Modifier</button>
-                  <button className="small-button danger" onClick={() => run(async () => stockApi("/warehouses/" + item.id + "/", { method: "DELETE" }), "Entrepôt supprimé.")}>Supprimer</button>
-                </div>
-              </div>)}
-              {!warehouses.length && <p className="stock-muted">Aucun entrepôt.</p>}
-            </div></section>
+              <div className="stock-modal-actions"><button className="secondary" onClick={() => setModal("")}>Annuler</button><button disabled={busy} onClick={createWarehouse}>Enregistrer</button></div>
+            </div></section></div>}
           </div>}
 
           {!loading && tab === "Stocks" && <section className="stock-panel stock-content"><h2>Inventaire disponible</h2><StockTable headers={["Produit", "Référence", "Entrepôt", "Quantité", "Réservée", "Disponible"]} data={inventory.map((i) => [i.product_name, i.product_sku, i.warehouse_name, i.quantity, i.reserved_quantity, i.available_quantity])} /></section>}
@@ -326,7 +318,8 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
           {!loading && tab === "Péremption" && <div className="stock-content"><section className="stock-panel"><h2>Lots bientôt périmés (30 jours)</h2><StockTable headers={["Produit", "Dépôt", "Lot", "Péremption", "Quantité restante"]} data={batches.filter((b) => b.expiry_date && b.expiry_date >= new Date().toISOString().slice(0,10) && b.expiry_date <= new Date(Date.now()+30*86400000).toISOString().slice(0,10) && Number(b.quantity_remaining)>0).map((b) => [b.product_name,b.warehouse_name,b.batch_number || "—",b.expiry_date,b.quantity_remaining])} /></section><section className="stock-panel"><h2>Lots périmés</h2><StockTable headers={["Produit", "Dépôt", "Lot", "Péremption", "Quantité restante"]} data={batches.filter((b) => b.is_expired && Number(b.quantity_remaining)>0).map((b) => [b.product_name,b.warehouse_name,b.batch_number || "—",b.expiry_date,b.quantity_remaining])} /></section></div>}
 
           {!loading && tab === "Mouvements" && <div className="stock-content">
-            <section className="stock-panel"><h2>Créer un mouvement</h2><div className="stock-form-grid">
+            <section className="stock-panel"><div className="stock-panel-heading"><div><h2>Historique des mouvements ({movements.length})</h2><p>Entrées, sorties, transferts et ajustements.</p></div><button className="stock-primary-button" onClick={() => setModal("movement")}>+ Nouveau mouvement</button></div><StockTable headers={["Date", "Produit", "Type", "Référence", "Quantité", "Statut"]} data={movements.map((m) => [new Date(m.created_at).toLocaleString("fr-FR"), products.find((p) => p.id === m.product)?.name || "—", m.movement_type, m.reference || "—", m.quantity, m.status])} /></section>
+            {modal === "movement" && <div className="stock-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(""); }}><section className="stock-modal" role="dialog" aria-modal="true"><div className="stock-modal-heading"><h2>Nouveau mouvement</h2><button className="stock-modal-close" onClick={() => setModal("")} aria-label="Fermer">×</button></div><div className="stock-form-grid">
               <select value={movementType} onChange={(e) => setMovementType(e.target.value)}>{TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
               <select value={movementProduct} onChange={(e) => setMovementProduct(e.target.value)}><option value="">Produit</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}</select>
               {(movementType === "out" || movementType === "transfer") && <select value={sourceWarehouse} onChange={(e) => setSourceWarehouse(e.target.value)}><option value="">Entrepôt source</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}
@@ -334,18 +327,17 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
               <input type="number" min="0.001" step="0.001" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Quantité" />
               {(movementType === "in" || movementType === "adjustment") && products.find((p) => p.id === movementProduct)?.track_expiry && <><input value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} placeholder="Numéro de lot" /><input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} aria-label="Date de péremption" /></>}
               <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Référence" />
-              <button disabled={busy || !products.length || !warehouses.length} onClick={createMovement}>Créer et valider</button>
-            </div></section>
-            <section className="stock-panel"><h2>Historique ({movements.length})</h2><StockTable headers={["Date", "Produit", "Type", "Référence", "Quantité", "Statut"]} data={movements.map((m) => [new Date(m.created_at).toLocaleString("fr-FR"), products.find((p) => p.id === m.product)?.name || "—", m.movement_type, m.reference || "—", m.quantity, m.status])} /></section>
+              <div className="stock-modal-actions"><button className="secondary" onClick={() => setModal("")}>Annuler</button><button disabled={busy || !products.length || !warehouses.length} onClick={createMovement}>Créer et valider</button></div>
+            </div></section></div>}
           </div>}
 
           {!loading && tab === "Membres" && <div className="stock-content">
-            <section className="stock-panel"><h2>Inviter un membre</h2><p className="stock-muted">L'invitation se fait avec l'identifiant UUID d'un compte déjà créé sur Auth Platform.</p><div className="stock-form-grid">
+            <section className="stock-panel"><div className="stock-panel-heading"><div><h2>Membres ({members.length})</h2><p>Accès à l'espace de cette organisation.</p></div><button className="stock-primary-button" onClick={() => setModal("member")}>+ Inviter un membre</button></div><StockTable headers={["Identifiant", "Statut", "Rôles"]} data={members.map((m) => [m.user_id, m.status, m.roles.map((r) => r.name).join(", ")])} /></section>
+            {modal === "member" && <div className="stock-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(""); }}><section className="stock-modal" role="dialog" aria-modal="true"><div className="stock-modal-heading"><h2>Inviter un membre</h2><button className="stock-modal-close" onClick={() => setModal("")} aria-label="Fermer">×</button></div><p className="stock-muted">Saisissez l'identifiant UUID d'un compte déjà créé sur Auth Platform.</p><div className="stock-form-grid">
               <input value={inviteUserId} onChange={(e) => setInviteUserId(e.target.value)} placeholder="UUID du compte" />
               <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}><option value="">Rôle par défaut</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
-              <button disabled={busy} onClick={inviteMember}>Envoyer l'invitation</button>
-            </div></section>
-            <section className="stock-panel"><h2>Membres ({members.length})</h2><StockTable headers={["Identifiant", "Statut", "Rôles"]} data={members.map((m) => [m.user_id, m.status, m.roles.map((r) => r.name).join(", ")])} /></section>
+              <div className="stock-modal-actions"><button className="secondary" onClick={() => setModal("")}>Annuler</button><button disabled={busy} onClick={inviteMember}>Envoyer l'invitation</button></div>
+            </div></section></div>}
           </div>}
         </>
       )}
