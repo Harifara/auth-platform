@@ -44,7 +44,7 @@ export default function PublicHome() {
           <div className="public-empty"><span>✦</span><h3>Aucune publication pour le moment</h3><p>Les nouvelles publications des organisations apparaîtront ici dès leur mise en ligne.</p></div>
         ) : (
           <div className="public-publication-grid">
-            {items.map((item) => <article className="public-publication-card" key={item.id}>
+            {items.map((item) => <Link className="public-publication-card" key={item.id} to={"/publications/" + item.id}>
               {item.image_url ? <img className="public-publication-image" src={item.image_url} alt="" loading="lazy" /> : <div className="public-publication-placeholder"><span>E.C.A.R.T</span></div>}
               <div className="public-publication-body">
                 <div className="public-publication-meta"><span>{item.organization_name}</span>{item.category && <span>{item.category}</span>}</div>
@@ -52,7 +52,7 @@ export default function PublicHome() {
                 <p>{item.excerpt || item.content}</p>
                 <time dateTime={item.published_at}>{formatDate(item.published_at)}</time>
               </div>
-            </article>)}
+            </Link>)}
           </div>
         )}
       </section>
