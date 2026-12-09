@@ -74,3 +74,43 @@
 .admin-users-empty { padding:24px; text-align:center !important; color:#64748b; }
 .admin-users-pagination { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:14px; color:#64748b; font-size:11px; }
 @media(max-width:700px) { .admin-users-toolbar { grid-template-columns:1fr; } }
+
+
+/* Android APK download panel */
+.mobile-download-card {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  padding:24px 26px;
+  margin-bottom:20px;
+  border:1px solid #bbf7d0;
+  border-radius:14px;
+  background:linear-gradient(110deg,#f0fdf4,#ffffff);
+}
+.mobile-download-copy { min-width:0; }
+.mobile-download-copy .eyebrow { color:#15803d; }
+.mobile-download-copy h2 { margin:5px 0 7px; color:#14532d; font-size:19px; }
+.mobile-download-copy p { margin:0 0 8px; color:#475569; font-size:13px; line-height:1.55; }
+.mobile-download-copy small { color:#64748b; font-size:11px; }
+.mobile-download-button {
+  display:inline-flex;
+  flex-shrink:0;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  padding:12px 17px;
+  border-radius:9px;
+  background:#166534;
+  color:#fff;
+  font-size:13px;
+  font-weight:750;
+  text-decoration:none;
+  transition:background .15s ease,transform .15s ease;
+}
+.mobile-download-button:hover { background:#14532d; transform:translateY(-1px); }
+.mobile-download-button span { font-size:19px; line-height:1; }
+@media(max-width:700px) {
+  .mobile-download-card { align-items:flex-start; flex-direction:column; padding:19px; }
+  .mobile-download-button { width:100%; box-sizing:border-box; }
+}
