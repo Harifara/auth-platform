@@ -809,3 +809,17 @@ button:not(:disabled):active { transform:translateY(1px); }
 .public-detail-copy time { color:#94a3b8; font-size:11px; }
 .public-detail-excerpt { margin:24px 0; color:#475569; font-size:16px; font-weight:600; line-height:1.7; }
 .public-detail-content { margin-top:25px; color:#334155; font-size:14px; line-height:1.9; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+
+/* Latest publication displayed immediately on the public homepage */
+.public-latest-wrap,.public-older { width:min(1080px,calc(100% - 48px)); margin:38px auto 64px; }
+.public-latest { padding:clamp(22px,4vw,46px); border:1px solid #e5e9ed; border-radius:18px; background:#fff; box-shadow:0 12px 35px rgba(15,23,42,.055); }
+.public-latest-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+.public-latest-heading time { color:#94a3b8; font-size:11px; }
+.public-latest h1 { margin:17px 0 10px; color:#172033; font-size:clamp(28px,4vw,43px); line-height:1.15; }
+.public-latest-excerpt { margin:0 0 22px; color:#64748b; font-size:16px; line-height:1.75; }
+.public-latest-cover { display:block; width:100%; max-height:520px; object-fit:cover; border-radius:13px; margin:20px 0; }
+.public-featured-content { white-space:pre-wrap; color:#334155; font-size:14px; line-height:1.9; overflow-wrap:anywhere; }
+.public-read-more { display:inline-block; margin-top:18px; color:#166534; font-size:12px; font-weight:800; text-decoration:none; }
+.public-older { margin-top:55px; }
+@media(max-width:600px) { .public-latest-wrap,.public-older { width:calc(100% - 28px); margin:22px auto 38px; } .public-latest { padding:19px; } }
