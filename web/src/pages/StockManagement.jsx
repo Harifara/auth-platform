@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { stockApi, stockRootApi } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
 
-const TABS = ["Vue d'ensemble", "Produits", "Entrepôts", "Stocks", "Mouvements", "Membres"];
+const TABS = ["Vue d'ensemble", "Produits", "Entrepôts", "Stocks", "Péremption", "Mouvements", "Membres"];
 const TYPES = [
   ["in", "Entrée"], ["out", "Sortie"], ["transfer", "Transfert"], ["adjustment", "Ajustement"],
 ];
@@ -26,6 +26,7 @@ export default function StockManagement() {
   const [units, setUnits] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [inventory, setInventory] = useState([]);
+  const [batches, setBatches] = useState([]);
   const [movements, setMovements] = useState([]);
   const [members, setMembers] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -36,6 +37,8 @@ export default function StockManagement() {
   const [productName, setProductName] = useState("");
   const [productSku, setProductSku] = useState("");
   const [productCategory, setProductCategory] = useState("");
+  const [productType, setProductType] = useState("durable");
+  const [trackExpiry, setTrackExpiry] = useState(false);
   const [minimumStock, setMinimumStock] = useState("0");
   const [purchasePrice, setPurchasePrice] = useState("0");
   const [salePrice, setSalePrice] = useState("0");
@@ -50,6 +53,8 @@ export default function StockManagement() {
   const [destinationWarehouse, setDestinationWarehouse] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [reference, setReference] = useState("");
+  const [batchNumber, setBatchNumber] = useState("");
+  const [expiryDate, setExpiryDate] = useState("");
   const [inviteUserId, setInviteUserId] = useState("");
   const [inviteRole, setInviteRole] = useState("");
 
@@ -75,18 +80,18 @@ export default function StockManagement() {
   const loadWorkspace = useCallback(async () => {
     if (!organizationId) {
       setProducts([]); setCategories([]); setUnits([]); setWarehouses([]);
-      setInventory([]); setMovements([]); setLoading(false);
+      setInventory([]); setBatches([]); setMovements([]); setLoading(false);
       return;
     }
     setLoading(true);
     setError("");
     try {
-      const [p, c, u, w, i, m] = await Promise.all([
+      const [p, c, u, w, i, m, b] = await Promise.all([
         stockApi("/products/"), stockApi("/categories/"), stockApi("/units/"),
-        stockApi("/warehouses/"), stockApi("/inventory/"), stockApi("/movements/"),
+        stockApi("/warehouses/"), stockApi("/inventory/"), stockApi("/movements/"), stockApi("/batches/"),
       ]);
       setProducts(rows(p)); setCategories(rows(c)); setUnits(rows(u));
-      setWarehouses(rows(w)); setInventory(rows(i)); setMovements(rows(m));
+      setWarehouses(rows(w)); setInventory(rows(i)); setMovements(rows(m)); setBatches(rows(b));
       setMovementProduct((current) => current || rows(p)[0]?.id || "");
       setSourceWarehouse((current) => current || rows(w)[0]?.id || "");
       setDestinationWarehouse((current) => current || rows(w)[1]?.id || rows(w)[0]?.id || "");
@@ -146,9 +151,9 @@ export default function StockManagement() {
     const path = editingProductId ? "/products/" + editingProductId + "/" : "/products/";
     await stockApi(path, { method: editingProductId ? "PATCH" : "POST", body: {
       name: productName.trim(), sku: productSku.trim(), unit: unit.id, category: productCategory || null,
-      minimum_stock: minimumStock || "0", purchase_price: purchasePrice || "0", sale_price: salePrice || "0", is_active: true,
+      minimum_stock: minimumStock || "0", purchase_price: purchasePrice || "0", sale_price: salePrice || "0", product_type: productType, track_expiry: productType === "consumable" && trackExpiry, is_active: true,
     }});
-    setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice("0"); setSalePrice("0"); setProductCategory(""); setEditingProductId("");
+    setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice("0"); setSalePrice("0"); setProductCategory(""); setProductType("durable"); setTrackExpiry(false); setEditingProductId("");
   }, editingProductId ? "Produit modifié." : "Produit enregistré.");
   const createWarehouse = () => run(async () => {
     if (!warehouseName.trim() || !warehouseCode.trim()) throw new Error("Le nom et le code du dépôt sont obligatoires.");
@@ -164,15 +169,17 @@ export default function StockManagement() {
     if ((movementType === "in" || movementType === "adjustment") && !destinationWarehouse) throw new Error("Sélectionnez l'entrepôt destination.");
     if ((movementType === "out" || movementType === "transfer") && !sourceWarehouse) throw new Error("Sélectionnez l'entrepôt source.");
     if (movementType === "transfer" && (!destinationWarehouse || destinationWarehouse === sourceWarehouse)) throw new Error("Les entrepôts source et destination doivent être différents.");
+    const selectedProduct = products.find((p) => p.id === movementProduct);
+    if ((movementType === "in" || movementType === "adjustment") && selectedProduct?.track_expiry && !expiryDate) throw new Error("La date de péremption est obligatoire pour ce produit.");
     const payload = {
       product: movementProduct, movement_type: movementType, quantity: qty.toFixed(3),
-      reference: reference.trim(),
+      reference: reference.trim(), batch_number: batchNumber.trim(), ...(expiryDate ? { expiry_date: expiryDate } : {}),
       ...(movementType === "in" || movementType === "adjustment" || movementType === "transfer" ? { destination_warehouse: destinationWarehouse } : {}),
       ...(movementType === "out" || movementType === "transfer" ? { source_warehouse: sourceWarehouse } : {}),
     };
     const movement = await stockApi("/movements/", { method: "POST", body: payload });
     await stockApi("/movements/" + movement.id + "/validate/", { method: "POST", body: {} });
-    setQuantity("1"); setReference("");
+    setQuantity("1"); setReference(""); setBatchNumber(""); setExpiryDate("");
   }, "Mouvement validé et stock actualisé.");
 
   const inviteMember = () => run(async () => {
@@ -249,6 +256,8 @@ export default function StockManagement() {
               <input value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="Nom du produit" />
               <input value={productSku} onChange={(e) => setProductSku(e.target.value)} placeholder="Référence / SKU" />
               <select value={productCategory} onChange={(e) => setProductCategory(e.target.value)}><option value="">Sans catégorie</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+              <select value={productType} onChange={(e) => { setProductType(e.target.value); if (e.target.value !== "consumable") setTrackExpiry(false); }}><option value="durable">Non consommable</option><option value="consumable">Consommable</option></select>
+              {productType === "consumable" && <label className="stock-inline-check"><input type="checkbox" checked={trackExpiry} onChange={(e) => setTrackExpiry(e.target.checked)} /> Suivre la date de péremption par lot</label>}
               <input type="number" min="0" step="0.001" value={minimumStock} onChange={(e) => setMinimumStock(e.target.value)} placeholder="Stock minimum" />
               <input type="number" min="0" step="0.01" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder="Prix d’achat" />
               <input type="number" min="0" step="0.01" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} placeholder="Prix de vente" />
@@ -264,9 +273,9 @@ export default function StockManagement() {
             </div></section>
             <section className="stock-panel"><h2>Catalogue ({products.length})</h2><div className="stock-record-list">
               {products.map((item) => <div className="stock-record" key={item.id}>
-                <div><strong>{item.name}</strong><small>{item.sku} · seuil {item.minimum_stock}</small></div>
+                <div><strong>{item.name}</strong><small>{item.sku} · {item.product_type === "consumable" ? "Consommable" : "Non consommable"}{item.track_expiry ? " · Péremption suivie" : ""} · seuil {item.minimum_stock}</small></div>
                 <div className="stock-record-actions">
-                  <button className="small-button" onClick={() => { setProductName(item.name); setProductSku(item.sku); setProductCategory(item.category || ""); setMinimumStock(item.minimum_stock); setPurchasePrice(item.purchase_price || "0"); setSalePrice(item.sale_price || "0"); setEditingProductId(item.id); }}>Modifier</button>
+                  <button className="small-button" onClick={() => { setProductName(item.name); setProductSku(item.sku); setProductCategory(item.category || ""); setProductType(item.product_type || "durable"); setTrackExpiry(Boolean(item.track_expiry)); setMinimumStock(item.minimum_stock); setPurchasePrice(item.purchase_price || "0"); setSalePrice(item.sale_price || "0"); setEditingProductId(item.id); }}>Modifier</button>
                   <button className="small-button danger" onClick={() => run(async () => stockApi("/products/" + item.id + "/", { method: "DELETE" }), "Produit supprimé.")}>Supprimer</button>
                 </div>
               </div>)}
@@ -295,6 +304,8 @@ export default function StockManagement() {
 
           {!loading && tab === "Stocks" && <section className="stock-panel stock-content"><h2>Inventaire disponible</h2><StockTable headers={["Produit", "Référence", "Entrepôt", "Quantité", "Réservée", "Disponible"]} data={inventory.map((i) => [i.product_name, i.product_sku, i.warehouse_name, i.quantity, i.reserved_quantity, i.available_quantity])} /></section>}
 
+          {!loading && tab === "Péremption" && <div className="stock-content"><section className="stock-panel"><h2>Lots bientôt périmés (30 jours)</h2><StockTable headers={["Produit", "Dépôt", "Lot", "Péremption", "Quantité restante"]} data={batches.filter((b) => b.expiry_date && b.expiry_date >= new Date().toISOString().slice(0,10) && b.expiry_date <= new Date(Date.now()+30*86400000).toISOString().slice(0,10) && Number(b.quantity_remaining)>0).map((b) => [b.product_name,b.warehouse_name,b.batch_number || "—",b.expiry_date,b.quantity_remaining])} /></section><section className="stock-panel"><h2>Lots périmés</h2><StockTable headers={["Produit", "Dépôt", "Lot", "Péremption", "Quantité restante"]} data={batches.filter((b) => b.is_expired && Number(b.quantity_remaining)>0).map((b) => [b.product_name,b.warehouse_name,b.batch_number || "—",b.expiry_date,b.quantity_remaining])} /></section></div>}
+
           {!loading && tab === "Mouvements" && <div className="stock-content">
             <section className="stock-panel"><h2>Créer un mouvement</h2><div className="stock-form-grid">
               <select value={movementType} onChange={(e) => setMovementType(e.target.value)}>{TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
@@ -302,6 +313,7 @@ export default function StockManagement() {
               {(movementType === "out" || movementType === "transfer") && <select value={sourceWarehouse} onChange={(e) => setSourceWarehouse(e.target.value)}><option value="">Entrepôt source</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}
               {(movementType !== "out") && <select value={destinationWarehouse} onChange={(e) => setDestinationWarehouse(e.target.value)}><option value="">Entrepôt destination</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}
               <input type="number" min="0.001" step="0.001" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Quantité" />
+              {(movementType === "in" || movementType === "adjustment") && products.find((p) => p.id === movementProduct)?.track_expiry && <><input value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} placeholder="Numéro de lot" /><input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} aria-label="Date de péremption" /></>}
               <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Référence" />
               <button disabled={busy || !products.length || !warehouses.length} onClick={createMovement}>Créer et valider</button>
             </div></section>
