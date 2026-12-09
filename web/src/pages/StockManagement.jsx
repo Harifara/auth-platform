@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { stockApi, stockRootApi } from "../api.js";
+import { api, stockApi, stockRootApi } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
 
 const TABS = ["Vue d'ensemble", "Produits", "Entrepôts", "Stocks", "Péremption", "Mouvements", "Membres"];
@@ -30,6 +30,7 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
   const [batches, setBatches] = useState([]);
   const [movements, setMovements] = useState([]);
   const [members, setMembers] = useState([]);
+  const [memberCandidates, setMemberCandidates] = useState([]);
   const [roles, setRoles] = useState([]);
 
   const [modal, setModal] = useState("");
@@ -110,10 +111,21 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
 
   const loadMembers = async () => {
     try {
-      const [memberResponse, roleResponse] = await Promise.all([stockApi("/members/"), stockApi("/roles/")]);
-      setMembers(rows(memberResponse)); setRoles(rows(roleResponse));
-      setInviteRole(rows(roleResponse).find((item) => item.name === "Opérateur")?.id || rows(roleResponse)[0]?.id || "");
-    } catch (e) { setError(e.message || "La gestion des membres est réservée aux administrateurs."); }
+      const [memberResponse, roleResponse, candidateResponse] = await Promise.all([
+        stockApi("/members/"),
+        stockApi("/roles/"),
+        api("/organizations/stock-member-candidates/?organization_id=" + encodeURIComponent(organizationId)).catch(() => []),
+      ]);
+      const memberList = rows(memberResponse);
+      const roleList = rows(roleResponse);
+      const candidateList = rows(candidateResponse);
+      setMembers(memberList);
+      setRoles(roleList);
+      setMemberCandidates(candidateList.filter((candidate) => !memberList.some((member) => String(member.user_id) === String(candidate.id))));
+      setInviteRole(roleList.find((item) => item.name === "Opérateur")?.id || roleList[0]?.id || "");
+    } catch (e) {
+      setError(e.message || "La gestion des membres est réservée aux administrateurs.");
+    }
   };
   useEffect(() => { if (tab === "Membres" && organizationId) loadMembers(); }, [tab, organizationId]);
 
@@ -332,11 +344,15 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
           </div>}
 
           {!loading && tab === "Membres" && <div className="stock-content">
-            <section className="stock-panel"><div className="stock-panel-heading"><div><h2>Membres ({members.length})</h2><p>Accès à l'espace de cette organisation.</p></div><button className="stock-primary-button" onClick={() => setModal("member")}>+ Inviter un membre</button></div><StockTable headers={["Identifiant", "Statut", "Rôles"]} data={members.map((m) => [m.user_id, m.status, m.roles.map((r) => r.name).join(", ")])} /></section>
-            {modal === "member" && <div className="stock-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(""); }}><section className="stock-modal" role="dialog" aria-modal="true"><div className="stock-modal-heading"><h2>Inviter un membre</h2><button className="stock-modal-close" onClick={() => setModal("")} aria-label="Fermer">×</button></div><p className="stock-muted">Saisissez l'identifiant UUID d'un compte déjà créé sur Auth Platform.</p><div className="stock-form-grid">
-              <input value={inviteUserId} onChange={(e) => setInviteUserId(e.target.value)} placeholder="UUID du compte" />
+            <section className="stock-panel"><div className="stock-panel-heading"><div><h2>Membres ({members.length})</h2><p>Accès à l'espace de cette organisation.</p></div><button className="stock-primary-button" onClick={() => setModal("member")}>+ Inviter un membre</button></div><StockTable headers={["Membre", "E-mail", "Statut", "Rôles"]} data={members.map((m) => { const account = memberCandidates.find((candidate) => String(candidate.id) === String(m.user_id)); return [account?.full_name || m.user_id, account?.email || "—", m.status, (m.roles || []).map((r) => r.name).join(", ")]; })} /></section>
+            {modal === "member" && <div className="stock-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(""); }}><section className="stock-modal" role="dialog" aria-modal="true"><div className="stock-modal-heading"><h2>Inviter un membre</h2><button className="stock-modal-close" onClick={() => setModal("")} aria-label="Fermer">×</button></div><p className="stock-muted">Choisissez un compte déjà créé, actif et affecté au service Stock de cette organisation.</p><div className="stock-form-grid">
+              <select value={inviteUserId} onChange={(e) => setInviteUserId(e.target.value)}>
+                <option value="">Sélectionner un membre</option>
+                {memberCandidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.full_name || candidate.email} — {candidate.email}</option>)}
+              </select>
               <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}><option value="">Rôle par défaut</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
-              <div className="stock-modal-actions"><button className="secondary" onClick={() => setModal("")}>Annuler</button><button disabled={busy} onClick={inviteMember}>Envoyer l'invitation</button></div>
+              {!memberCandidates.length && <p className="stock-muted">Aucun compte éligible à ajouter. Vérifiez que les comptes sont approuvés et affectés à cette organisation et au service Stock.</p>}
+              <div className="stock-modal-actions"><button className="secondary" onClick={() => setModal("")}>Annuler</button><button disabled={busy || !inviteUserId || !memberCandidates.length} onClick={inviteMember}>Envoyer l'invitation</button></div>
             </div></section></div>}
           </div>}
         </>
