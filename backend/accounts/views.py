@@ -189,8 +189,8 @@ class ProfileAvatarView(APIView):
             return Response({"detail": "La photo ne doit pas dépasser 5 Mo."}, status=400)
 
         allowed = {
-            "image/jpeg": ("jpg", lambda data: data.startswith(b"\\xff\\xd8\\xff")),
-            "image/png": ("png", lambda data: data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")),
+            "image/jpeg": ("jpg", lambda data: data.startswith(b"\xff\xd8\xff")),
+            "image/png": ("png", lambda data: data.startswith(b"\x89PNG\r\n\x1a\n")),
             "image/webp": ("webp", lambda data: data.startswith(b"RIFF") and data[8:12] == b"WEBP"),
         }
         spec = allowed.get(image.content_type)
