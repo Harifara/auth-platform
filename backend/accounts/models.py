@@ -78,6 +78,18 @@ class User(AbstractBaseUser, PermissionsMixin):
         default=Role.USER,
     )
 
+    organization_id = models.UUIDField(null=True, blank=True, db_index=True)
+    service_code = models.CharField(
+        max_length=40,
+        blank=True,
+        choices=(
+            ("stock", "Gestion de stock"),
+            ("finance", "Finance"),
+            ("hr", "Ressources humaines"),
+            ("administration", "Administration"),
+        ),
+    )
+
     account_status = models.CharField(
         max_length=20,
         choices=AccountStatus.choices,
