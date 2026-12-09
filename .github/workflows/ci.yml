@@ -16,6 +16,7 @@ jobs:
       DJANGO_SECRET_KEY: ci-only-not-for-production
       DJANGO_DEBUG: "1"
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      AUTH_JWT_SIGNING_KEY: ci-only-shared-signing-key-at-least-32-characters-long
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +38,7 @@ jobs:
       DJANGO_SECRET_KEY: ci-only-not-for-production
       DJANGO_DEBUG: "False"
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
-      AUTH_JWT_SIGNING_KEY: ci-only-signing-key-at-least-32-characters-long
+      AUTH_JWT_SIGNING_KEY: ci-only-shared-signing-key-at-least-32-characters-long
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

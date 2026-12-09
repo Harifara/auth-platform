@@ -2,6 +2,7 @@ import uuid
 from types import SimpleNamespace
 
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import AccessToken
 
 from accounts.models import Membership, MembershipRole, Role
 from organizations.models import Organization
@@ -123,3 +124,18 @@ class StockApiTests(APITestCase):
         validation = self.client.post(f"/api/v1/movements/{movement_id}/validate/", {}, format="json")
         self.assertEqual(validation.status_code, 400)
         self.assertEqual(StockMovement.objects.get(pk=movement_id).status, StockMovement.Status.DRAFT)
+
+    def test_real_jwt_signed_with_shared_key_authenticates_stock_api(self):
+        token = AccessToken()
+        token["user_id"] = str(self.user_id)
+        token["account_status"] = "approved"
+        token["is_active"] = True
+
+        self.client.force_authenticate(user=None)
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+            HTTP_X_ORGANIZATION_ID=str(self.organization.id),
+        )
+        response = self.client.get("/api/v1/products/")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["count"], 1)
