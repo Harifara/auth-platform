@@ -27,7 +27,7 @@ export default function AdminUsers() {
     try {
       const [result, orgResult] = await Promise.all([
         api("/admin/users/?page=" + page),
-        isSuperAdmin ? stockRootApi("/api/organizations/admin/all/") : Promise.resolve({ results: [] }),
+        isSuperAdmin ? stockRootApi("/api/organizations/admin/all/").catch(() => ({ results: [] })) : Promise.resolve({ results: [] }),
       ]);
       const rows = Array.isArray(result) ? result : (result.results || []);
       setOrganizations(Array.isArray(orgResult) ? orgResult : (orgResult.results || []));
