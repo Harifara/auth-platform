@@ -154,7 +154,7 @@ export default function AdminUsers() {
                   const protectedAccount = !isSuperAdmin && account.role !== "user";
                   return (
                     <tr key={account.id}>
-                      <td><strong>{account.full_name || "—"}</strong><small>{account.email}</small></td>
+                      <td><div className="admin-user-identity">{account.avatar_url ? <img src={account.avatar_url} alt="" /> : <span className="admin-user-avatar">{(account.full_name || account.email || "U").charAt(0).toUpperCase()}</span>}<div><strong>{account.full_name || "—"}</strong><small>{account.email}</small></div></div></td>
                       <td>{isSuperAdmin ? (
                         <select value={draft.role} onChange={(event) => updateDraft(account.id, { role: event.target.value })}>
                           {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
