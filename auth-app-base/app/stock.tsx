@@ -108,6 +108,7 @@ function Item({ title, detail, onPress }: {
 export default function StockScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const isSuperAdmin = Boolean(user?.is_superuser);
 
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
@@ -348,14 +349,16 @@ export default function StockScreen() {
           ) : (
             <Text style={styles.muted}>Vous n'appartenez encore à aucune organisation. Créez votre première organisation.</Text>
           )}
-          {invitations.map((invitation) => (
+          {isSuperAdmin && invitations.map((invitation) => (
             <View key={invitation.id} style={styles.invitationCard}>
               <View style={{ flex: 1 }}><Text style={styles.itemTitle}>{invitation.organization_name}</Text><Text style={styles.itemDetail}>Invitation en attente</Text></View>
               <Pressable onPress={() => void onAcceptInvitation(invitation.id)} style={styles.acceptButton}><Text style={styles.acceptText}>Accepter</Text></Pressable>
             </View>
           ))}
-          <Field value={organizationName} onChangeText={setOrganizationName} placeholder="Nom de la nouvelle organisation" />
-          <ActionButton label={working ? "Création…" : "Créer une organisation"} onPress={onCreateOrganization} disabled={working || !organizationName.trim()} />
+          {isSuperAdmin ? <>
+            <Field value={organizationName} onChangeText={setOrganizationName} placeholder="Nom de la nouvelle organisation" />
+            <ActionButton label={working ? "Création…" : "Créer une organisation"} onPress={onCreateOrganization} disabled={working || !organizationName.trim()} />
+          </> : null}
         </View>
 
         {activeOrganization ? (
