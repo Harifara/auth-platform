@@ -90,6 +90,12 @@ export default function Login() {
           {busy ? "Connexion en cours..." : "Se connecter"}
           {!busy && <span>→</span>}
         </button>
+
+        <Link to="/" className="auth-publications-link">
+          <span aria-hidden="true">▣</span>
+          Consulter les publications de l’ECART
+          <span aria-hidden="true">→</span>
+        </Link>
       </form>
     </AuthLayout>
   );
