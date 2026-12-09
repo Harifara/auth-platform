@@ -25,6 +25,7 @@ urlpatterns = [
     path("auth/email/verify/", views.VerifyEmailView.as_view()),
     path("auth/email/resend/", views.ResendVerificationView.as_view()),
     path("auth/me/", views.MeView.as_view()),
+    path("auth/me/avatar/", views.ProfileAvatarView.as_view()),
 
     # Administration des comptes
     path("admin/users/", views.AdminUserListView.as_view()),
