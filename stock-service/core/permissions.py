@@ -1,21 +1,79 @@
-
 from rest_framework.permissions import BasePermission
 
+from accounts.models import Membership, MembershipRole, RolePermission
 from core.tenant import get_user_organization
 
 
 class HasActiveOrganization(BasePermission):
-    """
-    Autorise uniquement les utilisateurs ayant une adhésion
-    active dans l'organisation sélectionnée.
-    """
-
     message = "Vous ne disposez pas d'un accès actif à cette organisation."
 
     def has_permission(self, request, view):
-        organization = get_user_organization(request)
-
-        # Met l'organisation vérifiée à disposition de la vue API.
-        request.organization = organization
-
+        request.organization = get_user_organization(request)
         return True
+
+
+class IsOrganizationAdmin(BasePermission):
+    message = "Seul un administrateur de l'organisation peut gérer ses membres."
+
+    def has_permission(self, request, view):
+        organization = getattr(request, "organization", None)
+        if organization is None or not request.user.is_authenticated:
+            return False
+        if request.user.is_superuser:
+            return True
+        return MembershipRole.objects.filter(
+            membership__organization=organization,
+            membership__user_id=request.user.id,
+            membership__status=Membership.Status.ACTIVE,
+            role__organization=organization,
+            role__name="Administrateur",
+            role__is_active=True,
+        ).exists()
+
+
+class HasModulePermission(BasePermission):
+    message = "Votre rôle ne permet pas cette opération dans cette organisation."
+
+    def has_permission(self, request, view):
+        organization = getattr(request, "organization", None)
+        if organization is None or not request.user.is_authenticated:
+            return False
+        if request.user.is_superuser:
+            return True
+
+        membership = Membership.objects.filter(
+            organization=organization,
+            user_id=request.user.id,
+            status=Membership.Status.ACTIVE,
+        ).first()
+        if membership is None:
+            return False
+
+        roles = membership.assigned_roles.filter(
+            role__organization=organization,
+            role__is_active=True,
+        )
+        if roles.filter(role__name="Administrateur").exists():
+            return True
+
+        module = getattr(view, "permission_module", None)
+        if not module:
+            return False
+
+        action = getattr(view, "action", None)
+        if action == "validate":
+            code = f"{module}.validate"
+        elif action == "cancel":
+            code = f"{module}.cancel"
+        elif request.method in ("GET", "HEAD", "OPTIONS"):
+            code = f"{module}.view"
+        elif request.method == "POST":
+            code = f"{module}.create"
+        else:
+            code = f"{module}.manage"
+
+        return RolePermission.objects.filter(
+            role__in=roles.values("role_id"),
+            permission__organization=organization,
+            permission__code=code,
+        ).exists()
