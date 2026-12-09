@@ -41,7 +41,7 @@ def _take_batches(organization, product, warehouse, quantity):
         remaining -= take
         if remaining <= 0:
             break
-    if remaining > 0:
+    if remaining > 0 and product.track_expiry:
         raise ValidationError("Lots disponibles insuffisants. Les lots périmés ne peuvent pas sortir.")
     return allocations
 
