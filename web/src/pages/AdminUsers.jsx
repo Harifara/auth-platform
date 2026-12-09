@@ -171,6 +171,7 @@ export default function AdminUsers() {
                         <option value="finance">Finance (à développer)</option>
                         <option value="hr">Ressources humaines (à développer)</option>
                         <option value="administration">Administration (à développer)</option>
+                        <option value="publication">Publication</option>
                       </select></td>}
                       <td><select disabled={protectedAccount} value={draft.account_status} onChange={(event) => updateDraft(account.id, { account_status: event.target.value })}>
                         {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
