@@ -56,3 +56,21 @@
 .stock-page .small-button { padding:7px 10px; font-size:11px; }
 .stock-page .small-button.danger { background:#fee2e2; color:#991b1b; }
 @media(max-width:700px) { .stock-record { align-items:flex-start; flex-direction:column; } }
+
+
+.admin-users-page { display:flex; flex-direction:column; gap:16px; }
+.admin-users-toolbar { display:grid; grid-template-columns:minmax(220px,1fr) 200px auto; align-items:center; gap:12px; }
+.admin-users-toolbar input,.admin-users-toolbar select,.admin-users-table select { min-width:0; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#172033; font:inherit; font-size:12px; }
+.admin-users-toolbar strong { color:#475569; font-size:12px; }
+.admin-users-table-wrap { overflow:auto; }
+.admin-users-table { width:100%; border-collapse:collapse; font-size:12px; }
+.admin-users-table th,.admin-users-table td { padding:12px 10px; border-bottom:1px solid #edf2f7; text-align:left; white-space:nowrap; }
+.admin-users-table th { background:#f8fafc; color:#64748b; font-size:10px; text-transform:uppercase; letter-spacing:.5px; }
+.admin-users-table td strong,.admin-users-table td small { display:block; }
+.admin-users-table td small { color:#64748b; margin-top:4px; }
+.admin-users-table input[type="checkbox"] { width:17px; height:17px; }
+.admin-users-table .small-button { padding:8px 10px; font-size:11px; }
+.admin-protected { color:#94a3b8; font-size:11px; }
+.admin-users-empty { padding:24px; text-align:center !important; color:#64748b; }
+.admin-users-pagination { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:14px; color:#64748b; font-size:11px; }
+@media(max-width:700px) { .admin-users-toolbar { grid-template-columns:1fr; } }

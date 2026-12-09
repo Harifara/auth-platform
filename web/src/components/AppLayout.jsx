@@ -70,7 +70,10 @@ export default function AppLayout() {
         ]
       : []),
     ...(approved && isAdmin
-      ? [{ to: "/audit", label: "Journal d'audit", icon: "▤" }]
+      ? [
+          { to: "/audit", label: "Journal d'audit", icon: "▤" },
+          { to: "/users", label: "Gestion des utilisateurs", icon: "♙" },
+        ]
       : []),
   ];
 
