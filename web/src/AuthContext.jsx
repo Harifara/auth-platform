@@ -61,6 +61,14 @@ export function AuthProvider({ children }) {
     setUser(d.user);
   }, []);
 
+  const updateAvatar = useCallback(async (formData) => {
+    setUser(await api("/auth/me/avatar/", { method: "POST", body: formData }));
+  }, []);
+
+  const removeAvatar = useCallback(async () => {
+    setUser(await api("/auth/me/avatar/", { method: "DELETE" }));
+  }, []);
+
   const logout = useCallback(async () => {
     const t = tokenStore.get();
     let serverRevoked = true;
@@ -99,6 +107,8 @@ export function AuthProvider({ children }) {
         register,
         logout,
         updateProfile,
+        updateAvatar,
+        removeAvatar,
       }}
     >
       {children}
