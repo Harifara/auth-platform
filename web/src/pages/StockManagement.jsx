@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { stockApi, stockRootApi } from "../api.js";
+import { useAuth } from "../AuthContext.jsx";
 
 const TABS = ["Vue d'ensemble", "Produits", "Entrepôts", "Stocks", "Mouvements", "Membres"];
 const TYPES = [
@@ -9,6 +10,8 @@ const rows = (data) => Array.isArray(data) ? data : data?.results || [];
 const amount = (value) => Number(value || 0).toLocaleString("fr-FR", { maximumFractionDigits: 3 });
 
 export default function StockManagement() {
+  const { user } = useAuth();
+  const isSuperAdmin = Boolean(user?.is_superuser);
   const [organizations, setOrganizations] = useState([]);
   const [organizationId, setOrganizationId] = useState(localStorage.getItem("stock.active_organization") || "");
   const [invitations, setInvitations] = useState([]);
@@ -216,14 +219,14 @@ export default function StockManagement() {
             <option value="">Sélectionner une organisation</option>
             {organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
           </select>
-          <input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Nom de la nouvelle organisation" />
-          <button onClick={createOrg} disabled={busy || !orgName.trim()}>Créer</button>
+          {isSuperAdmin && <><input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Nom de la nouvelle organisation" />
+          <button onClick={createOrg} disabled={busy || !orgName.trim()}>Créer</button></>}
         </div>
         {invitations.length > 0 && <div className="stock-invitations"><strong>Invitations reçues</strong>{invitations.map((invite) => <div className="stock-invitation" key={invite.id}><span>{invite.organization_name}</span><button className="small-button" disabled={busy} onClick={() => acceptInvitation(invite.id)}>Accepter</button></div>)}</div>}
       </section>
 
       {!activeOrganization ? (
-        <section className="stock-empty"><h2>Aucune organisation active</h2><p>Créez une organisation ou acceptez une invitation pour commencer.</p></section>
+        <section className="stock-empty"><h2>Aucune organisation active</h2><p>Votre compte doit être affecté à une organisation par le superadministrateur.</p></section>
       ) : (
         <>
           <nav className="stock-tabs">{TABS.map((item) => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
