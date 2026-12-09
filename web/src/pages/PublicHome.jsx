@@ -20,6 +20,7 @@ export default function PublicHome() {
 
   const latest = items[0];
   const older = items.slice(1);
+  const renderMedia = (item) => (item.media_blocks || []).map((block, index) => <figure className="public-media-block" key={index}>{block.image_url && <img src={block.image_url} alt={block.caption || item.title} loading="lazy" />}{block.caption && <figcaption>{block.caption}</figcaption>}</figure>);
 
   return (
     <main className="public-home">
@@ -41,6 +42,7 @@ export default function PublicHome() {
             {latest.excerpt && <p className="public-latest-excerpt">{latest.excerpt}</p>}
             {latest.image_url && <img className="public-latest-cover" src={latest.image_url} alt={latest.title} />}
             <div className="public-featured-content">{latest.content}</div>
+            {renderMedia(latest)}
             <Link className="public-read-more" to={"/publications/" + latest.id}>Lire la publication complète →</Link>
           </article>
         }
