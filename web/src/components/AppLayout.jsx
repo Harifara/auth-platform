@@ -115,7 +115,7 @@ export default function AppLayout() {
 
         <div className="sidebar-bottom">
           <div className="sidebar-user">
-            <div className="avatar">{initial}</div>
+            <div className="avatar">{user?.avatar_url ? <img src={user.avatar_url} alt="Photo de profil" /> : initial}</div>
 
             <div className="sidebar-user-info">
               <strong>{user?.full_name || "Utilisateur"}</strong>
