@@ -126,6 +126,9 @@ class SuperAdminAssignOrganizationView(generics.GenericAPIView):
 
         organization_id = request.data.get("organization_id")
         user_id = request.data.get("user_id")
+        role_name = request.data.get("role_name", "Opérateur")
+        if role_name not in ("Administrateur", "Gestionnaire", "Opérateur"):
+            raise ValidationError({"role_name": "Rôle d'organisation invalide."})
         if not organization_id or not user_id:
             raise ValidationError({"detail": "organization_id et user_id sont obligatoires."})
 
@@ -140,11 +143,11 @@ class SuperAdminAssignOrganizationView(generics.GenericAPIView):
             membership.status = Membership.Status.ACTIVE
             membership.save(update_fields=("status",))
             membership.assigned_roles.all().delete()
-            operator_role = Role.objects.filter(
-                organization=organization, name="Opérateur", is_active=True
+            assigned_role = Role.objects.filter(
+                organization=organization, name=role_name, is_active=True
             ).first()
-            if operator_role:
-                MembershipRole.objects.create(membership=membership, role=operator_role)
+            if assigned_role:
+                MembershipRole.objects.create(membership=membership, role=assigned_role)
 
         return Response({
             "user_id": str(user_id),
