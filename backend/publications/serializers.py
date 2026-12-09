@@ -74,6 +74,8 @@ class PublicationSerializer(serializers.ModelSerializer):
                     "overlay_position": str(block.get("overlay_position", "bottom-left")) if str(block.get("overlay_position", "bottom-left")) in overlay_positions else "bottom-left",
                     "overlay_color": str(block.get("overlay_color", "light")) if str(block.get("overlay_color", "light")) in colors else "light",
                     "overlay_background": str(block.get("overlay_background", "dark")) if str(block.get("overlay_background", "dark")) in backgrounds else "dark",
+                    "overlay_x": max(0, min(100, int(block.get("overlay_x", 22)))) if str(block.get("overlay_x", 22)).lstrip("-").isdigit() else 22,
+                    "overlay_y": max(0, min(100, int(block.get("overlay_y", 82)))) if str(block.get("overlay_y", 82)).lstrip("-").isdigit() else 82,
                     "columns": columns,
                     "direction": direction,
                     "autoplay": bool(block.get("autoplay", False)),
@@ -110,6 +112,8 @@ class PublicationSerializer(serializers.ModelSerializer):
                 "overlay_position": str(block.get("overlay_position", "bottom-left")) if str(block.get("overlay_position", "bottom-left")) in overlay_positions else "bottom-left",
                 "overlay_color": str(block.get("overlay_color", "light")) if str(block.get("overlay_color", "light")) in colors else "light",
                 "overlay_background": str(block.get("overlay_background", "dark")) if str(block.get("overlay_background", "dark")) in backgrounds else "dark",
+                "overlay_x": max(0, min(100, int(block.get("overlay_x", 22)))) if str(block.get("overlay_x", 22)).lstrip("-").isdigit() else 22,
+                "overlay_y": max(0, min(100, int(block.get("overlay_y", 82)))) if str(block.get("overlay_y", 82)).lstrip("-").isdigit() else 82,
                 "overlay_align": str(block.get("overlay_align", "left")) if str(block.get("overlay_align", "left")) in ("left", "center", "right") else "left",
             })
         if photo_count > 20:
