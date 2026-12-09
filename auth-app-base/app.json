@@ -1,0 +1,38 @@
+﻿{
+  "expo": {
+    "name": "ECART",
+    "slug": "auth-platform-mobile",
+    "scheme": "authplatform",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
+    "android": {
+      "package": "mg.authplatform.mobile"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo/logo.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0b3017",
+          "imageWidth": 220
+        }
+      ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e4bba999-b687-4e80-bbb3-1507358ff824"
+      }
+    },
+    "owner": "harifara"
+  }
+}

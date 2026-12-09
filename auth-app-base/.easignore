@@ -1,0 +1,12 @@
+﻿.git/
+node_modules/
+.expo/
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
