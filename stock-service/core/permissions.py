@@ -19,7 +19,7 @@ class IsOrganizationAdmin(BasePermission):
         organization = getattr(request, "organization", None)
         if organization is None or not request.user.is_authenticated:
             return False
-        if request.user.is_superuser:
+        if getattr(request.user, "is_superuser", False):
             return True
         return MembershipRole.objects.filter(
             membership__organization=organization,
@@ -38,7 +38,7 @@ class HasModulePermission(BasePermission):
         organization = getattr(request, "organization", None)
         if organization is None or not request.user.is_authenticated:
             return False
-        if request.user.is_superuser:
+        if getattr(request.user, "is_superuser", False):
             return True
 
         membership = Membership.objects.filter(
