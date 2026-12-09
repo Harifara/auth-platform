@@ -534,3 +534,12 @@ button:not(:disabled):active { transform:translateY(1px); }
   .audit-filter-actions button { width:100%; }
 }
 
+
+
+/* Profile avatar */
+.profile-avatar-wrap { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.profile-avatar { width:88px; height:88px; min-width:88px; border-radius:50%; object-fit:cover; display:grid; place-items:center; background:#dcfce7; color:#166534; font-size:30px; font-weight:800; }
+.profile-avatar-actions { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.profile-avatar-actions small { width:100%; color:#64748b; font-size:11px; }
+.profile-avatar-picker { display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.profile-avatar-picker input { display:none; }
