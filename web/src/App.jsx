@@ -14,6 +14,7 @@ import StockManagement from "./pages/StockManagement.jsx";
 import AdminUsers from "./pages/AdminUsers.jsx";
 import PublicHome from "./pages/PublicHome.jsx";
 import PublicationManagement from "./pages/PublicationManagement.jsx";
+import PublicPublicationDetail from "./pages/PublicPublicationDetail.jsx";
 
 function Private() {
   const { user, loading } = useAuth();
@@ -51,6 +52,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<PublicHome />} />
+      <Route path="/publications/:id" element={<PublicPublicationDetail />} />
       <Route element={<Private />}>
         <Route path="/workspace" element={<Dashboard />} />
         <Route path="/profile" element={<Profile />} />
