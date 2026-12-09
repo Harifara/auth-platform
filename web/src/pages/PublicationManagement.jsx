@@ -262,7 +262,7 @@ export default function PublicationManagement() {
               {block.preview_url && <img className="publication-media-preview" src={block.preview_url} alt={"Aperçu photo " + (index + 1)} />}
               <div className="publication-layout-controls"><label>Taille de la photo<select value={block.image_size || "large"} onChange={(e) => updateBlock(block.local_id, "image_size", e.target.value)}><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option><option value="full">Pleine largeur</option></select></label><label>Position de la photo<select value={block.image_position || "center"} onChange={(e) => updateBlock(block.local_id, "image_position", e.target.value)}><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option></select></label><label>Position du texte / légende<select value={block.caption_position || "bottom"} onChange={(e) => updateBlock(block.local_id, "caption_position", e.target.value)}><option value="left">À gauche de la photo</option><option value="right">À droite de la photo</option><option value="top">Au-dessus de la photo</option><option value="bottom">En dessous de la photo</option><option value="overlay">Sur la photo</option></select></label></div>
               <label>Texte associé à cette photo<textarea rows="3" value={block.caption || ""} onChange={(e) => updateBlock(block.local_id, "caption", e.target.value)} placeholder="Décrivez cette photo…" /></label>
-              {block.caption_position === "overlay" && <div className="publication-layout-controls">
+              {block.caption_position === "overlay" && <><div className="publication-layout-controls">
                 <label>Position du texte<select value={block.overlay_position || "bottom-left"} onChange={(e) => updateBlock(block.local_id, "overlay_position", e.target.value)}>{["top-left","top-center","top-right","center","bottom-left","bottom-center","bottom-right"].map((v) => <option key={v} value={v}>{v}</option>)}</select></label>
                 <label>Couleur<select value={block.overlay_color || "light"} onChange={(e) => updateBlock(block.local_id, "overlay_color", e.target.value)}><option value="light">Blanc</option><option value="dark">Foncé</option></select></label>
                 <label>Fond<select value={block.overlay_background || "dark"} onChange={(e) => updateBlock(block.local_id, "overlay_background", e.target.value)}><option value="dark">Noir transparent</option><option value="light">Blanc transparent</option><option value="green">Vert ECART</option><option value="none">Sans fond</option></select></label>
@@ -270,7 +270,7 @@ export default function PublicationManagement() {
               <div className="publication-layout-controls publication-overlay-coordinates">
                 <label>Position horizontale ({block.overlay_x ?? 22} %)<input type="range" min="0" max="100" value={block.overlay_x ?? 22} onChange={(e) => updateBlock(block.local_id, "overlay_x", Number(e.target.value))} /></label>
                 <label>Position verticale ({block.overlay_y ?? 82} %)<input type="range" min="0" max="100" value={block.overlay_y ?? 82} onChange={(e) => updateBlock(block.local_id, "overlay_y", Number(e.target.value))} /></label>
-              </div>}
+              </div></>}
             </>}
             {uploading.includes(block.local_id) && <small className="publication-uploading">Importation des photos…</small>}
           </section>
