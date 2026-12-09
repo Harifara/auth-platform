@@ -21,7 +21,22 @@ class PublicationSerializer(serializers.ModelSerializer):
                 continue
             if image_url and not image_url.startswith(("https://", "http://")):
                 raise serializers.ValidationError("Chaque photo doit avoir une URL HTTP ou HTTPS valide.")
-            cleaned.append({"image_url": image_url, "caption": caption[:2000]})
+            image_size = str(block.get("image_size", "large"))
+            image_position = str(block.get("image_position", "center"))
+            caption_position = str(block.get("caption_position", "bottom"))
+            if image_size not in ("small", "medium", "large", "full"):
+                image_size = "large"
+            if image_position not in ("left", "center", "right"):
+                image_position = "center"
+            if caption_position not in ("left", "right", "top", "bottom"):
+                caption_position = "bottom"
+            cleaned.append({
+                "image_url": image_url,
+                "caption": caption[:2000],
+                "image_size": image_size,
+                "image_position": image_position,
+                "caption_position": caption_position,
+            })
         return cleaned
 
     class Meta:
