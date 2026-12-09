@@ -18,6 +18,8 @@
 .stock-tabs { display:flex; flex-wrap:wrap; gap:7px; border-bottom:1px solid #e2e8f0; padding-bottom:10px; }
 .stock-tabs button { background:#e2e8f0; color:#334155; }
 .stock-tabs button.active { background:#14532d; color:#fff; }
+.stock-tabs a { display:inline-flex; align-items:center; padding:8px 12px; border-radius:8px; background:#e2e8f0; color:#334155; font-size:12px; font-weight:650; text-decoration:none; }
+.stock-tabs a.active { background:#14532d; color:#fff; }
 .stock-content { display:flex; flex-direction:column; gap:16px; }
 .stock-content>h2 { margin:0; }
 .stock-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
@@ -209,6 +211,8 @@ a { color: var(--green-700); }
 .side-link:hover { background: rgba(255,255,255,.08); color: #fff; }
 .side-link.active { background: #166534; color: #fff; box-shadow: inset 3px 0 #86efac; }
 .side-icon { display: grid; width: 20px; place-items: center; font-size: 16px; }
+.side-link.stock-sub-link { padding-left: 25px; font-size: 11px; }
+
 .sidebar-bottom { margin-top: auto; }
 .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 14px 8px; border-top: 1px solid rgba(255,255,255,.12); }
 .avatar { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 50%; background: #bbf7d0; color: #14532d; font-size: 13px; font-weight: 850; }
