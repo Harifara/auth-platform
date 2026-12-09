@@ -46,3 +46,13 @@
   .stock-hero-mark { font-size:38px; }
   .stock-panel { padding:14px; }
 }
+
+.stock-record-list { display:flex; flex-direction:column; gap:8px; }
+.stock-record { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 14px; border:1px solid #e2e8f0; border-radius:10px; background:#fff; }
+.stock-record strong,.stock-record small { display:block; }
+.stock-record strong { color:#172033; font-size:12px; }
+.stock-record small { color:#64748b; font-size:11px; margin-top:4px; }
+.stock-record-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.stock-page .small-button { padding:7px 10px; font-size:11px; }
+.stock-page .small-button.danger { background:#fee2e2; color:#991b1b; }
+@media(max-width:700px) { .stock-record { align-items:flex-start; flex-direction:column; } }

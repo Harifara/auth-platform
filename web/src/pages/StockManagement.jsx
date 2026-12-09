@@ -27,6 +27,8 @@ export default function StockManagement() {
   const [members, setMembers] = useState([]);
   const [roles, setRoles] = useState([]);
 
+  const [editingProductId, setEditingProductId] = useState("");
+  const [editingWarehouseId, setEditingWarehouseId] = useState("");
   const [orgName, setOrgName] = useState("");
   const [productName, setProductName] = useState("");
   const [productSku, setProductSku] = useState("");
@@ -136,22 +138,21 @@ export default function StockManagement() {
     if (!productName.trim() || !productSku.trim()) throw new Error("Le nom et la référence sont obligatoires.");
     let unit = units[0];
     if (!unit) unit = await stockApi("/units/", { method: "POST", body: { name: "Pièce", symbol: "pcs" } });
-    await stockApi("/products/", { method: "POST", body: {
-      name: productName.trim(), sku: productSku.trim(), unit: unit.id,
-      category: productCategory || null, minimum_stock: minimumStock || "0",
-      purchase_price: "0", sale_price: "0", is_active: true,
+    const path = editingProductId ? "/products/" + editingProductId + "/" : "/products/";
+    await stockApi(path, { method: editingProductId ? "PATCH" : "POST", body: {
+      name: productName.trim(), sku: productSku.trim(), unit: unit.id, category: productCategory || null,
+      minimum_stock: minimumStock || "0", purchase_price: "0", sale_price: "0", is_active: true,
     }});
-    setProductName(""); setProductSku(""); setMinimumStock("0"); setProductCategory("");
-  }, "Produit enregistré.");
-
+    setProductName(""); setProductSku(""); setMinimumStock("0"); setProductCategory(""); setEditingProductId("");
+  }, editingProductId ? "Produit modifié." : "Produit enregistré.");
   const createWarehouse = () => run(async () => {
     if (!warehouseName.trim() || !warehouseCode.trim()) throw new Error("Le nom et le code du dépôt sont obligatoires.");
-    await stockApi("/warehouses/", { method: "POST", body: {
+    const path = editingWarehouseId ? "/warehouses/" + editingWarehouseId + "/" : "/warehouses/";
+    await stockApi(path, { method: editingWarehouseId ? "PATCH" : "POST", body: {
       name: warehouseName.trim(), code: warehouseCode.trim(), warehouse_type: "local", is_active: true,
     }});
-    setWarehouseName(""); setWarehouseCode("");
-  }, "Entrepôt créé.");
-
+    setWarehouseName(""); setWarehouseCode(""); setEditingWarehouseId("");
+  }, editingWarehouseId ? "Entrepôt modifié." : "Entrepôt créé.");
   const createMovement = () => run(async () => {
     const qty = Number(quantity.replace(",", "."));
     if (!movementProduct || !Number.isFinite(qty) || qty <= 0) throw new Error("Sélectionnez un produit et une quantité positive.");
@@ -244,7 +245,8 @@ export default function StockManagement() {
               <input value={productSku} onChange={(e) => setProductSku(e.target.value)} placeholder="Référence / SKU" />
               <select value={productCategory} onChange={(e) => setProductCategory(e.target.value)}><option value="">Sans catégorie</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
               <input type="number" min="0" step="0.001" value={minimumStock} onChange={(e) => setMinimumStock(e.target.value)} placeholder="Stock minimum" />
-              <button disabled={busy} onClick={createProduct}>Enregistrer le produit</button>
+              <button disabled={busy} onClick={createProduct}>{editingProductId ? "Enregistrer les modifications" : "Enregistrer le produit"}</button>
+              {editingProductId && <button className="secondary" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); setProductCategory(""); }}>Annuler</button>}
             </div></section>
             <section className="stock-panel"><h2>Catégories et unités</h2><div className="stock-form-grid">
               <input value={categoryName} onChange={(e) => setCategoryName(e.target.value)} placeholder="Nouvelle catégorie" />
@@ -253,16 +255,35 @@ export default function StockManagement() {
               <input value={unitSymbol} onChange={(e) => setUnitSymbol(e.target.value)} placeholder="Symbole" />
               <button disabled={busy} onClick={createUnit}>Créer unité</button>
             </div></section>
-            <section className="stock-panel"><h2>Catalogue ({products.length})</h2><StockTable headers={["Nom", "Référence", "Catégorie", "Seuil minimum", "État"]} data={products.map((p) => [p.name, p.sku, categories.find((c) => c.id === p.category)?.name || "—", p.minimum_stock, p.is_active ? "Actif" : "Inactif"])} /></section>
+            <section className="stock-panel"><h2>Catalogue ({products.length})</h2><div className="stock-record-list">
+              {products.map((item) => <div className="stock-record" key={item.id}>
+                <div><strong>{item.name}</strong><small>{item.sku} · seuil {item.minimum_stock}</small></div>
+                <div className="stock-record-actions">
+                  <button className="small-button" onClick={() => { setProductName(item.name); setProductSku(item.sku); setProductCategory(item.category || ""); setMinimumStock(item.minimum_stock); setEditingProductId(item.id); }}>Modifier</button>
+                  <button className="small-button danger" onClick={() => run(async () => stockApi("/products/" + item.id + "/", { method: "DELETE" }), "Produit supprimé.")}>Supprimer</button>
+                </div>
+              </div>)}
+              {!products.length && <p className="stock-muted">Aucun produit.</p>}
+            </div></section>
           </div>}
 
           {!loading && tab === "Entrepôts" && <div className="stock-content">
             <section className="stock-panel"><h2>Créer un entrepôt</h2><div className="stock-form-grid">
               <input value={warehouseName} onChange={(e) => setWarehouseName(e.target.value)} placeholder="Nom du dépôt" />
               <input value={warehouseCode} onChange={(e) => setWarehouseCode(e.target.value)} placeholder="Code unique" />
-              <button disabled={busy} onClick={createWarehouse}>Créer l'entrepôt</button>
+              <button disabled={busy} onClick={createWarehouse}>{editingWarehouseId ? "Enregistrer les modifications" : "Créer l'entrepôt"}</button>
+              {editingWarehouseId && <button className="secondary" onClick={() => { setEditingWarehouseId(""); setWarehouseName(""); setWarehouseCode(""); }}>Annuler</button>}
             </div></section>
-            <section className="stock-panel"><h2>Entrepôts ({warehouses.length})</h2><StockTable headers={["Nom", "Code", "Type", "État"]} data={warehouses.map((w) => [w.name, w.code, w.warehouse_type, w.is_active ? "Actif" : "Inactif"])} /></section>
+            <section className="stock-panel"><h2>Entrepôts ({warehouses.length})</h2><div className="stock-record-list">
+              {warehouses.map((item) => <div className="stock-record" key={item.id}>
+                <div><strong>{item.name}</strong><small>{item.code} · {item.warehouse_type}</small></div>
+                <div className="stock-record-actions">
+                  <button className="small-button" onClick={() => { setWarehouseName(item.name); setWarehouseCode(item.code); setEditingWarehouseId(item.id); }}>Modifier</button>
+                  <button className="small-button danger" onClick={() => run(async () => stockApi("/warehouses/" + item.id + "/", { method: "DELETE" }), "Entrepôt supprimé.")}>Supprimer</button>
+                </div>
+              </div>)}
+              {!warehouses.length && <p className="stock-muted">Aucun entrepôt.</p>}
+            </div></section>
           </div>}
 
           {!loading && tab === "Stocks" && <section className="stock-panel stock-content"><h2>Inventaire disponible</h2><StockTable headers={["Produit", "Référence", "Entrepôt", "Quantité", "Réservée", "Disponible"]} data={inventory.map((i) => [i.product_name, i.product_sku, i.warehouse_name, i.quantity, i.reserved_quantity, i.available_quantity])} /></section>}
