@@ -48,6 +48,8 @@ type AuthState = {
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
   syncProfile: () => Promise<void>;
+  updateAvatar: (uri: string, mimeType: string) => Promise<void>;
+  removeAvatar: () => Promise<void>;
 };
 
 const Ctx = createContext<AuthState | null>(null);
@@ -250,6 +252,25 @@ export function AuthProvider({
     });
   }, [syncProfile]);
 
+  const updateAvatar = useCallback(async (uri: string, mimeType: string) => {
+    if (offlineModeRef.current) throw new Error("Une connexion Internet est nécessaire pour modifier la photo.");
+    const form = new FormData();
+    const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
+    form.append("avatar", { uri, name: `avatar.${extension}`, type: mimeType } as any);
+    const profile = await api<User>("/auth/me/avatar/", { method: "POST", body: form });
+    await storage.setUser(profile);
+    userRef.current = profile;
+    setUser(profile);
+  }, []);
+
+  const removeAvatar = useCallback(async () => {
+    if (offlineModeRef.current) throw new Error("Une connexion Internet est nécessaire pour supprimer la photo.");
+    const profile = await api<User>("/auth/me/avatar/", { method: "DELETE" });
+    await storage.setUser(profile);
+    userRef.current = profile;
+    setUser(profile);
+  }, []);
+
   // Enregistrement de la session et du vérificateur hors ligne.
   const persist = async (
     data: AuthResponse,
@@ -389,6 +410,8 @@ export function AuthProvider({
         register,
         logout,
         syncProfile,
+        updateAvatar,
+        removeAvatar,
       }}
     >
       {children}
