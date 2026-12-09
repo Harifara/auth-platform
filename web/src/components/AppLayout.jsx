@@ -28,6 +28,33 @@ export default function AppLayout() {
   const isAdmin = user?.role === "admin" || user?.is_superuser;
   const canUseStock = user?.is_superuser || user?.service_code === "stock";
 
+  const serviceLabels = {
+    stock: "Gestion de stock",
+    finance: "Finance",
+    hr: "Ressources humaines",
+    administration: "Administration",
+  };
+  const serviceLabel = user?.is_superuser
+    ? "Tous les services"
+    : serviceLabels[user?.service_code] || "Espace personnel";
+  const pageTitles = [
+    ["/stock/products", "Produits"],
+    ["/stock/warehouses", "Entrepôts"],
+    ["/stock/inventory", "Stocks"],
+    ["/stock/expiry", "Péremption"],
+    ["/stock/movements", "Mouvements"],
+    ["/stock/members", "Membres"],
+    ["/stock", "Tableau de bord"],
+    ["/profile", "Mon profil"],
+    ["/activity", "Mon activité"],
+    ["/audit", "Journal d'audit"],
+    ["/users", "Gestion des utilisateurs"],
+    ["/", "Tableau de bord"],
+  ];
+  const pageTitle = pageTitles.find(([path]) =>
+    path === "/" ? location.pathname === "/" : location.pathname === path
+  )?.[1] || "Espace de travail";
+
   const signOut = async () => {
     if (signingOut) return;
 
@@ -90,12 +117,12 @@ export default function AppLayout() {
         <div className="brand">
           <div className="brand-mark">A</div>
           <div className="brand-text">
-            <strong>AUTH PLATFORM</strong>
-            <small>Gestion des comptes</small>
+            <strong>E.C.A.R.T</strong>
+            <small>Plateforme de gestion</small>
           </div>
         </div>
 
-        <div className="side-label">MENU PRINCIPAL</div>
+        <div className="side-label">ESPACE DE TRAVAIL</div>
 
         <nav className="side-nav" aria-label="Navigation principale">
           {links.map((link) => (
@@ -163,8 +190,8 @@ export default function AppLayout() {
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-heading">
-            <span className="topbar-label">ESPACE PERSONNEL</span>
-            <strong>Bienvenue sur Auth Platform</strong>
+            <span className="topbar-label">{serviceLabel.toLocaleUpperCase("fr-FR")}</span>
+            <strong>{pageTitle}</strong>
           </div>
 
           <div className="topbar-actions">
