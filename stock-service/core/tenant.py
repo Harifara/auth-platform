@@ -19,16 +19,25 @@ def get_user_organization(request):
     if not user_id:
         raise PermissionDenied("Identifiant utilisateur absent du JWT.")
 
+    if not getattr(user, "is_superuser", False):
+        assigned_org = str(token.get("organization_id") or "")
+        assigned_service = token.get("service_code") or ""
+        if not assigned_org or assigned_service != "stock":
+            raise PermissionDenied("Votre compte n'est pas affecté au service de stock.")
+
     organization_id = request.headers.get("X-Organization-ID")
     if not organization_id:
         raise ValidationError({"organization": "L'en-tête X-Organization-ID est obligatoire."})
+
+    if not getattr(user, "is_superuser", False) and str(organization_id) != str(token.get("organization_id") or ""):
+        raise PermissionDenied("Vous ne pouvez accéder qu'à votre organisation attribuée.")
 
     try:
         organization = Organization.objects.get(id=organization_id, is_active=True)
     except (Organization.DoesNotExist, ValueError):
         raise PermissionDenied("Organisation introuvable ou inactive.")
 
-    membership_exists = Membership.objects.filter(
+    membership_exists = getattr(user, "is_superuser", False) or Membership.objects.filter(
         organization=organization,
         user_id=user_id,
         status=Membership.Status.ACTIVE,
