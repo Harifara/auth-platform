@@ -30,7 +30,7 @@ export default function PublicPublicationDetail() {
             <time>{item.published_at ? new Date(item.published_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : ""}</time>
             {item.excerpt && <p className="public-detail-excerpt">{item.excerpt}</p>}
             <div className="public-detail-content">{item.content}</div>
-            {(item.media_blocks || []).map((block, index) => <figure className="public-media-block" key={index}>{block.image_url && <img src={block.image_url} alt={block.caption || item.title} loading="lazy" />}{block.caption && <figcaption>{block.caption}</figcaption>}</figure>)}
+            {(item.media_blocks || []).map((block, index) => <figure className={`public-media-block public-media-block--${block.image_size || "large"} public-media-block--align-${block.image_position || "center"} public-media-block--caption-${block.caption_position || "bottom"}`} key={index}>{block.caption && (block.caption_position === "top" || block.caption_position === "left") && <figcaption>{block.caption}</figcaption>}{block.image_url && <img src={block.image_url} alt={block.caption || item.title} loading="lazy" />}{block.caption && (block.caption_position === "bottom" || block.caption_position === "right" || !block.caption_position) && <figcaption>{block.caption}</figcaption>}</figure>)}
           </div>
         </article>}
       </section>
