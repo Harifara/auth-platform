@@ -981,3 +981,8 @@ button:not(:disabled):active { transform:translateY(1px); }
 .publication-image-caption input { width:100%; min-width:0; padding:7px 8px; border:1px solid #d5dfd8; border-radius:6px; background:#fff; color:#172033; font:inherit; font-size:10px; }
 .publication-upload-actions .secondary { padding:9px 12px; border:1px solid #d5dfd8; border-radius:8px; background:#fff; color:#166534; font-size:11px; font-weight:750; cursor:pointer; }
 .publication-upload-actions .secondary:hover { background:#ebfaea; }
+
+.public-overlay-custom { top:calc(var(--overlay-y,82) * 1%); left:calc(var(--overlay-x,22) * 1%); right:auto; bottom:auto; transform:translate(-50%,-50%); }
+.publication-overlay-coordinates { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.publication-overlay-coordinates input[type="range"] { padding:0; accent-color:#16803c; }
+@media(max-width:600px) { .publication-overlay-coordinates { grid-template-columns:1fr; } }
