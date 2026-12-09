@@ -75,6 +75,13 @@ export default function PublicationManagement() {
     media_blocks: current.media_blocks.map((block) => block.local_id === localId ? { ...block, [key]: value } : block),
   }));
 
+  const updateGalleryImage = (localId, imageIndex, caption) => setForm((current) => ({
+    ...current,
+    media_blocks: current.media_blocks.map((block) => block.local_id === localId
+      ? { ...block, images: (block.images || []).map((image, index) => index === imageIndex ? { ...image, caption } : image) }
+      : block),
+  }));
+
   const removeBlock = (localId) => {
     setForm((current) => ({ ...current, media_blocks: current.media_blocks.filter((block) => block.local_id !== localId) }));
     setUploading((current) => current.filter((id) => id !== localId));
@@ -226,7 +233,7 @@ export default function PublicationManagement() {
               <label>{block.type === "quote" ? "Citation" : "Texte"}<textarea rows="4" value={block.text || ""} onChange={(e) => updateBlock(block.local_id, "text", e.target.value)} placeholder={block.type === "quote" ? "Écrivez votre citation…" : "Rédigez ce passage de la publication…"} /></label>
               {block.type === "quote" && <label>Auteur / source<input value={block.attribution || ""} onChange={(e) => updateBlock(block.local_id, "attribution", e.target.value)} placeholder="Nom ou source de la citation" /></label>}
             </> : block.type === "gallery" || block.type === "carousel" || block.type === "mosaic" ? <>
-              <div className="publication-gallery-editor-preview">{(block.images || []).map((image, imageIndex) => <div key={imageIndex}><img src={image.preview_url || image.image_url} alt={"Photo " + (imageIndex + 1)} /><small>Photo {imageIndex + 1}</small></div>)}</div>
+              <div className="publication-gallery-editor-preview">{(block.images || []).map((image, imageIndex) => <div key={imageIndex}><img src={image.preview_url || image.image_url} alt={"Photo " + (imageIndex + 1)} /><label className="publication-image-caption">Texte sur cette photo<input value={image.caption || ""} onChange={(e) => updateGalleryImage(block.local_id, imageIndex, e.target.value)} placeholder={"Légende photo " + (imageIndex + 1)} /></label></div>)}</div>
               <div className="publication-layout-controls">
                 <label>Présentation<select value={block.layout || "grid"} onChange={(e) => updateBlock(block.local_id, "layout", e.target.value)}><option value="grid">Grille rectangulaire</option><option value="mosaic">Mosaïque éditoriale</option><option value="carousel">Carrousel défilant</option></select></label>
                 {block.layout === "grid" ? <label>Colonnes<select value={block.columns || 3} onChange={(e) => updateBlock(block.local_id, "columns", Number(e.target.value))}><option value="2">2 colonnes</option><option value="3">3 colonnes</option><option value="4">4 colonnes</option></select></label> : <label>Sens du défilement<select value={block.direction || "ltr"} onChange={(e) => updateBlock(block.local_id, "direction", e.target.value)}><option value="ltr">De gauche à droite</option><option value="rtl">De droite à gauche</option></select></label>}
