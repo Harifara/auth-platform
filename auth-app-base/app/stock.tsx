@@ -14,8 +14,10 @@ import { useRouter } from "expo-router";
 import { useAuth } from "../context/AuthContext";
 import { Screen } from "../lib/ui";
 import {
+  acceptInvitation,
   createOrganization,
   getActiveOrganizationId,
+  listInvitations,
   listOrganizations,
   Organization,
   setActiveOrganizationId,
@@ -42,6 +44,7 @@ type Member = {
   id: string; user_id: string; status: string;
   roles: { id: string; name: string }[];
 };
+type Role = { id: string; name: string; description: string };
 
 type Tab = "dashboard" | "products" | "warehouses" | "inventory" | "movements" | "members";
 
@@ -119,6 +122,9 @@ export default function StockScreen() {
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [selectedRoleId, setSelectedRoleId] = useState("");
+  const [invitations, setInvitations] = useState<{ id: string; organization_id: string; organization_name: string }[]>([]);
 
   const [organizationName, setOrganizationName] = useState("");
   const [productName, setProductName] = useState("");
@@ -171,12 +177,12 @@ export default function StockScreen() {
     let mounted = true;
     (async () => {
       try {
-        const [orgs, savedId] = await Promise.all([
-          listOrganizations(),
-          getActiveOrganizationId(),
+        const [orgs, savedId, pendingInvitations] = await Promise.all([
+          listOrganizations(), getActiveOrganizationId(), listInvitations().catch(() => []),
         ]);
         if (!mounted) return;
         setOrganizations(orgs);
+        setInvitations(pendingInvitations);
         const nextId = orgs.some((org) => org.id === savedId) ? savedId : orgs[0]?.id ?? null;
         setOrganizationId(nextId);
         if (nextId) await setActiveOrganizationId(nextId);
@@ -283,8 +289,10 @@ export default function StockScreen() {
 
   const loadMembers = async () => {
     try {
-      const page = await stockApi<Page<Member>>("/members/");
+      const [page, rolePage] = await Promise.all([stockApi<Page<Member>>("/members/"), stockApi<Page<Role>>("/roles/")]);
       setMembers(page.results ?? []);
+      setRoles(rolePage.results ?? []);
+      setSelectedRoleId((current) => current || rolePage.results?.find((role) => role.name === "Opérateur")?.id || rolePage.results?.[0]?.id || "");
     } catch (e: any) {
       setError(e?.message ?? "Impossible de consulter les membres. Cette fonction est réservée aux administrateurs.");
     }
@@ -294,12 +302,26 @@ export default function StockScreen() {
     if (tab === "members" && organizationId) void loadMembers();
   }, [tab, organizationId]);
 
+  const onAcceptInvitation = async (id: string) => {
+    setWorking(true); setError("");
+    try {
+      await acceptInvitation(id);
+      const [orgs, pending] = await Promise.all([listOrganizations(), listInvitations()]);
+      setOrganizations(orgs); setInvitations(pending);
+      if (!organizationId && orgs.length > 0) await changeOrganization(orgs[0].id);
+      Alert.alert("Invitation acceptée", "Vous avez maintenant accès à cette organisation.");
+    } catch (e: any) {
+      const message = e?.message ?? "Impossible d'accepter cette invitation.";
+      setError(message); Alert.alert("Opération impossible", message);
+    } finally { setWorking(false); }
+  };
+
   const onInviteMember = () => run(async () => {
     if (!/^[0-9a-f-]{36}$/i.test(inviteUserId.trim())) {
       throw new Error("Saisissez l'identifiant UUID du compte à inviter.");
     }
     await stockApi("/members/", {
-      method: "POST", body: { user_id: inviteUserId.trim() },
+      method: "POST", body: { user_id: inviteUserId.trim(), ...(selectedRoleId ? { role_id: selectedRoleId } : {}) },
     });
     setInviteUserId("");
     await loadMembers();
@@ -336,6 +358,12 @@ export default function StockScreen() {
           ) : (
             <Text style={styles.muted}>Vous n'appartenez encore à aucune organisation. Créez votre première organisation.</Text>
           )}
+          {invitations.map((invitation) => (
+            <View key={invitation.id} style={styles.invitationCard}>
+              <View style={{ flex: 1 }}><Text style={styles.itemTitle}>{invitation.organization_name}</Text><Text style={styles.itemDetail}>Invitation en attente</Text></View>
+              <Pressable onPress={() => void onAcceptInvitation(invitation.id)} style={styles.acceptButton}><Text style={styles.acceptText}>Accepter</Text></Pressable>
+            </View>
+          ))}
           <Field value={organizationName} onChangeText={setOrganizationName} placeholder="Nom de la nouvelle organisation" />
           <ActionButton label={working ? "Création…" : "Créer une organisation"} onPress={onCreateOrganization} disabled={working || !organizationName.trim()} />
         </View>
@@ -454,7 +482,11 @@ export default function StockScreen() {
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Inviter un membre</Text>
                 <Text style={styles.muted}>Utilisez l'identifiant UUID du compte existant. L'envoi d'invitation par e-mail sera ajouté avec le service de notification.</Text>
-                <Field value={inviteUserId} onChangeText={setInviteUserId} placeholder="UUID de l'utilisateur" />
+                <Field value={inviteUserId} onChangeText={setInviteUserId} placeholder="UUID du compte utilisateur" />
+                <Text style={styles.label}>RÔLE À ATTRIBUER</Text>
+                <View style={styles.choiceRow}>
+                  {roles.map((role) => <Pressable key={role.id} onPress={() => setSelectedRoleId(role.id)} style={[styles.choice, selectedRoleId === role.id && styles.choiceActive]}><Text style={[styles.choiceText, selectedRoleId === role.id && styles.choiceTextActive]}>{role.name}</Text></Pressable>)}
+                </View>
                 <ActionButton label="Créer l'invitation" onPress={onInviteMember} disabled={working} />
                 <Text style={styles.sectionTitle}>Membres ({members.length})</Text>
                 {members.map((member) => <Item key={member.id} title={member.user_id} detail={`${member.status} · ${member.roles.map((r) => r.name).join(", ") || "Sans rôle"}`} />)}
@@ -517,5 +549,8 @@ const styles = StyleSheet.create({
   choiceActive: { backgroundColor: "#dcfce7", borderColor: "#16a34a" },
   choiceText: { color: "#334155", fontSize: 11, fontWeight: "700" },
   choiceTextActive: { color: "#14532d" },
+  invitationCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#f0fdf4", borderRadius: 12, padding: 12 },
+  acceptButton: { backgroundColor: "#166534", borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
+  acceptText: { color: "#fff", fontSize: 11, fontWeight: "800" },
   footer: { gap: 9 },
 });
