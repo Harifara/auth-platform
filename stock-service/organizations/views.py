@@ -32,9 +32,13 @@ class MyOrganizationsView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, HasApprovedAccountToken]
 
     def get_queryset(self):
-        if self.request.auth and self.request.auth.get("is_superuser", False):
+        token = self.request.auth
+        if token and token.get("is_superuser", False):
             return Organization.objects.filter(is_active=True)
+        if not token or token.get("service_code") != "stock" or not token.get("organization_id"):
+            return Organization.objects.none()
         return Organization.objects.filter(
+            pk=token.get("organization_id"),
             memberships__user_id=self.request.user.id,
             memberships__status=Membership.Status.ACTIVE,
             is_active=True,
