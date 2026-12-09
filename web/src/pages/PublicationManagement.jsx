@@ -219,7 +219,7 @@ export default function PublicationManagement() {
         {form.cover_preview && <img className="publication-media-preview" src={form.cover_preview} alt="Aperçu de la couverture" />}
 
         <div className="publication-blocks-heading">
-          <div><h3>Galerie : photos et textes associés</h3><p>Importez plusieurs photos : elles seront regroupées dans une galerie avec une légende commune. Jusqu'à 20 images, 10 Mo chacune.</p></div>
+          <div><h3>Blocs et modèles de publication</h3><p>Composez votre article avec des blocs de texte, citations, photos, bannières, galeries en grille, mosaïques ou carrousels. Superposez vos textes sur une photo ou sur toute une galerie. Jusqu’à 20 images, 10 Mo chacune.</p></div>
           <div className="publication-upload-actions">
             <button type="button" className="secondary" onClick={() => addEditorialBlock("text")}>+ Bloc de texte</button>
             <button type="button" className="secondary" onClick={() => addEditorialBlock("quote")}>+ Citation</button>
