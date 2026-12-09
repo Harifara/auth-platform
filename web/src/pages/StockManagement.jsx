@@ -208,11 +208,31 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
     const product = products.find((entry) => entry.id === item.product);
     return sum + Number(item.quantity || 0) * Number(product?.purchase_price || 0);
   }, 0);
+  const expiredBatches = batches.filter((b) => b.is_expired && Number(b.quantity_remaining) > 0);
+  const soonExpiringBatches = batches.filter((b) => {
+    if (!b.expiry_date || b.is_expired || Number(b.quantity_remaining) <= 0) return false;
+    const days = (new Date(b.expiry_date + "T00:00:00").getTime() - Date.now()) / 86400000;
+    return days >= 0 && days <= 30;
+  });
+  const movementTypes = [
+    { key: "in", label: "Entrées" }, { key: "out", label: "Sorties" },
+    { key: "transfer", label: "Transferts" }, { key: "adjustment", label: "Ajustements" },
+  ].map((item) => ({ ...item, count: movements.filter((m) => m.movement_type === item.key).length }));
+  const maxMovementCount = Math.max(1, ...movementTypes.map((item) => item.count));
+  const pageDescriptions = {
+    "Vue d'ensemble": "Indicateurs clés et état général du stock de l'organisation.",
+    "Produits": "Catalogue des articles, catégories, unités et seuils minimums.",
+    "Entrepôts": "Gestion des lieux de stockage et de leurs informations.",
+    "Stocks": "Quantités physiques, réservées et disponibles par entrepôt.",
+    "Péremption": "Suivi des lots périmés et des dates de péremption à venir.",
+    "Mouvements": "Enregistrement et historique des entrées, sorties, transferts et ajustements.",
+    "Membres": "Membres autorisés et invitations de cette organisation.",
+  };
 
   return (
     <div className="stock-page">
       <div className="stock-hero">
-        <div><span className="stock-eyebrow">ESPACE MÉTIER</span><h1>Gestion de stock</h1><p>Suivez vos produits, entrepôts, inventaires et mouvements par organisation.</p></div>
+        <div><span className="stock-eyebrow">ESPACE MÉTIER · {section.toUpperCase()}</span><h1>{section === "Vue d'ensemble" ? "Tableau de bord Stock" : section}</h1><p>{pageDescriptions[section]}</p></div>
         <div className="stock-hero-mark">▦</div>
       </div>
 
@@ -236,27 +256,27 @@ export default function StockManagement({ section = "Vue d'ensemble" }) {
         <section className="stock-empty"><h2>Aucune organisation active</h2><p>Votre compte doit être affecté à une organisation par le superadministrateur.</p></section>
       ) : (
         <>
-          <nav className="stock-tabs" aria-label="Navigation du service Stock">
-            <NavLink end to="/stock">Vue d'ensemble</NavLink>
-            <NavLink to="/stock/products">Produits</NavLink>
-            <NavLink to="/stock/warehouses">Entrepôts</NavLink>
-            <NavLink to="/stock/inventory">Stocks</NavLink>
-            <NavLink to="/stock/expiry">Péremption</NavLink>
-            <NavLink to="/stock/movements">Mouvements</NavLink>
-            <NavLink to="/stock/members">Membres</NavLink>
-          </nav>
           {loading ? <div className="stock-empty">Chargement des données…</div> : null}
 
           {!loading && tab === TABS[0] && <div className="stock-content">
             <h2>{activeOrganization.name}</h2>
-            <div className="stock-stats">
-              <article><span>Produits actifs</span><strong>{products.filter((p) => p.is_active).length}</strong></article>
-              <article><span>Entrepôts</span><strong>{warehouses.length}</strong></article>
-              <article><span>Lignes de stock</span><strong>{inventory.length}</strong></article>
-              <article className={lowStock ? "warning" : ""}><span>Alertes de stock minimum</span><strong>{lowStock}</strong></article>
-              <article><span>Valeur indicative du stock</span><strong>{stockValue.toLocaleString("fr-FR", { maximumFractionDigits: 0 })}</strong><small>Estimée selon les prix d’achat renseignés</small></article>
+            <div className="stock-stats stock-dashboard-stats">
+              <article><span>Produits actifs</span><strong>{products.filter((p) => p.is_active).length}</strong><small>Références dans le catalogue</small></article>
+              <article><span>Entrepôts</span><strong>{warehouses.length}</strong><small>Lieux de stockage</small></article>
+              <article><span>Lignes de stock</span><strong>{inventory.length}</strong><small>Enregistrements d'inventaire</small></article>
+              <article className={lowStock ? "warning" : ""}><span>Alertes stock minimum</span><strong>{lowStock}</strong><small>Articles sous le seuil</small></article>
+              <article className={soonExpiringBatches.length || expiredBatches.length ? "warning" : ""}><span>Alertes péremption</span><strong>{soonExpiringBatches.length + expiredBatches.length}</strong><small>{expiredBatches.length} périmé(s) · {soonExpiringBatches.length} bientôt périmé(s)</small></article>
+              <article><span>Valeur indicative</span><strong>{stockValue.toLocaleString("fr-FR", { maximumFractionDigits: 0 })}</strong><small>Selon les prix d'achat renseignés</small></article>
             </div>
-            <section className="stock-panel"><h3>Mouvements récents</h3><StockTable headers={["Date", "Type", "Référence", "Quantité", "Statut"]} data={movements.slice(0, 8).map((m) => [new Date(m.created_at).toLocaleString("fr-FR"), m.movement_type, m.reference || "—", m.quantity, m.status])} /></section>
+            <div className="stock-analytics-grid">
+              <section className="stock-panel stock-chart-panel"><div className="stock-panel-heading"><div><h3>Répartition des mouvements</h3><p>Opérations enregistrées par type</p></div></div>
+                <div className="stock-bars">{movementTypes.map((item) => <div className="stock-bar-row" key={item.key}><span>{item.label}</span><div className="stock-bar-track"><i style={{ width: ((item.count / maxMovementCount) * 100) + "%" }} /></div><strong>{item.count}</strong></div>)}</div>
+              </section>
+              <section className="stock-panel stock-chart-panel"><div className="stock-panel-heading"><div><h3>État des alertes</h3><p>Surveillance des niveaux et des lots</p></div></div>
+                <div className="stock-alert-summary"><div><span className="stock-alert-dot danger" /><span>Stock minimum</span><strong>{lowStock}</strong></div><div><span className="stock-alert-dot warning" /><span>Bientôt périmés</span><strong>{soonExpiringBatches.length}</strong></div><div><span className="stock-alert-dot expired" /><span>Lots périmés</span><strong>{expiredBatches.length}</strong></div></div>
+              </section>
+            </div>
+            <section className="stock-panel"><div className="stock-panel-heading"><div><h3>Derniers mouvements</h3><p>Les huit opérations les plus récentes.</p></div><NavLink to="/stock/movements">Voir tous les mouvements →</NavLink></div><StockTable headers={["Date", "Type", "Référence", "Quantité", "Statut"]} data={movements.slice(0, 8).map((m) => [new Date(m.created_at).toLocaleString("fr-FR"), m.movement_type, m.reference || "—", m.quantity, m.status])} /></section>
           </div>}
 
           {!loading && tab === "Produits" && <div className="stock-content">
