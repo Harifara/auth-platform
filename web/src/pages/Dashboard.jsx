@@ -65,6 +65,23 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <section className="mobile-download-card" aria-labelledby="mobile-download-title">
+        <div className="mobile-download-copy">
+          <span className="eyebrow">APPLICATION ANDROID</span>
+          <h2 id="mobile-download-title">Emportez votre gestion de stock partout</h2>
+          <p>Téléchargez l'application ECART pour Android et connectez-vous avec votre compte Auth Platform.</p>
+          <small>Fichier APK • Android • Téléchargement depuis GitHub Releases</small>
+        </div>
+        <a
+          className="mobile-download-button"
+          href="https://github.com/Harifara/auth-platform/releases/latest/download/ECART.apk"
+          aria-label="Télécharger l'application ECART pour Android au format APK"
+        >
+          <span aria-hidden="true">↓</span>
+          Télécharger l'APK
+        </a>
+      </section>
+
       <section className={`status-card ${status.className}`}>
         <div className="status-icon" aria-hidden="true">
           {status.icon}
