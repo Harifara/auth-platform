@@ -1,5 +1,6 @@
 from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from core.permissions import HasActiveOrganization, HasModulePermission
@@ -21,7 +22,14 @@ class InventoryViewSet(ReadOnlyModelViewSet):
         return for_current_organization(self.queryset, self.request)
 
 
+class StockBatchPagination(PageNumberPagination):
+    page_size = 100
+    page_size_query_param = "page_size"
+    max_page_size = 500
+
+
 class StockBatchViewSet(ReadOnlyModelViewSet):
+    pagination_class = StockBatchPagination
     queryset = StockBatch.objects.select_related("product", "warehouse").all()
     serializer_class = StockBatchSerializer
     permission_classes = [IsAuthenticated, HasActiveOrganization, HasModulePermission]
