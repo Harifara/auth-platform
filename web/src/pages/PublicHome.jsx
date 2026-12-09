@@ -54,7 +54,20 @@ export default function PublicHome() {
 
   const latest = items[0];
   const older = items.slice(1);
-  const renderMedia = (item) => (item.media_blocks || []).map((block, index) => <figure className={`public-media-block public-media-block--${block.image_size || "large"} public-media-block--align-${block.image_position || "center"} public-media-block--caption-${block.caption_position || "bottom"}`} key={index}>{block.caption && (block.caption_position === "top" || block.caption_position === "left") && <figcaption>{block.caption}</figcaption>}{block.image_url && <img src={block.image_url} alt={block.caption || item.title} loading="lazy" />}{block.caption && (block.caption_position === "bottom" || block.caption_position === "right" || !block.caption_position) && <figcaption>{block.caption}</figcaption>}</figure>);
+  const renderMedia = (item) => (item.media_blocks || []).map((block, index) => {
+    if (block.type === "gallery" || block.type === "carousel" || Array.isArray(block.images)) {
+      const photos = block.images || [];
+      const tiles = (duplicate = false) => photos.map((photo, photoIndex) => <img key={(duplicate ? "copy-" : "") + photoIndex} src={photo.image_url} alt={photo.caption || block.caption || item.title} loading="lazy" />);
+      return <section key={index} className={`public-gallery-block public-gallery-block--${block.layout || block.type || "grid"} public-gallery-block--size-${block.image_size || "full"} public-gallery-block--align-${block.image_position || "center"} public-gallery-block--caption-${block.caption_position || "bottom"} ${block.autoplay ? "is-autoplay" : ""}`}>
+        <div className={`public-gallery-track ${block.layout === "carousel" || block.type === "carousel" ? "public-gallery-track--carousel" : "public-gallery-track--grid"}`} style={{ "--gallery-columns": block.columns || 3 }} dir={block.direction === "rtl" ? "rtl" : "ltr"}>
+          {tiles()}
+          {block.autoplay && (block.layout === "carousel" || block.type === "carousel") && <>{tiles(true)}</>}
+        </div>
+        {block.caption && <p className="public-gallery-caption">{block.caption}</p>}
+      </section>;
+    }
+    return <figure className={`public-media-block public-media-block--${block.image_size || "large"} public-media-block--align-${block.image_position || "center"} public-media-block--caption-${block.caption_position || "bottom"}`} key={index}>{block.caption && (block.caption_position === "top" || block.caption_position === "left") && <figcaption>{block.caption}</figcaption>}{block.image_url && <img src={block.image_url} alt={block.caption || item.title} loading="lazy" />}{block.caption && (block.caption_position === "bottom" || block.caption_position === "right" || !block.caption_position) && <figcaption>{block.caption}</figcaption>}</figure>;
+  });
 
   return (
     <main className="public-home">
