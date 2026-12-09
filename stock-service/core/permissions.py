@@ -1,6 +1,6 @@
 from rest_framework.permissions import BasePermission
 
-from accounts.models import Membership, MembershipRole, RolePermission
+from accounts.models import Membership, RolePermission
 from core.tenant import get_user_organization
 
 
@@ -21,13 +21,11 @@ class IsOrganizationAdmin(BasePermission):
             return False
         if request.user.is_superuser:
             return True
-        return MembershipRole.objects.filter(
-            membership__organization=organization,
-            membership__user_id=request.user.id,
-            membership__status=Membership.Status.ACTIVE,
-            role__organization=organization,
-            role__name="Administrateur",
-            role__is_active=True,
+        return request.user.organization_memberships.filter(
+            organization=organization,
+            status=Membership.Status.ACTIVE,
+            assigned_roles__role__name="Administrateur",
+            assigned_roles__role__is_active=True,
         ).exists()
 
 

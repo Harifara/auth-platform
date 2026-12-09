@@ -2,9 +2,11 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
+from core.permissions import HasActiveOrganization, HasModulePermission
 from core.querysets import for_current_organization
 from movements.models import StockMovement
 from movements.serializers import StockMovementSerializer
@@ -16,7 +18,12 @@ class StockMovementViewSet(ModelViewSet):
         "product", "source_warehouse", "destination_warehouse"
     ).all()
     serializer_class = StockMovementSerializer
-    filterset_fields = ("movement_type", "status", "product", "source_warehouse", "destination_warehouse")
+    permission_classes = [IsAuthenticated, HasActiveOrganization, HasModulePermission]
+    permission_module = "movements"
+    filterset_fields = (
+        "movement_type", "status", "product",
+        "source_warehouse", "destination_warehouse",
+    )
     search_fields = ("reference", "notes", "product__name", "product__sku")
     ordering_fields = ("created_at", "quantity", "movement_type", "status")
 
@@ -34,8 +41,7 @@ class StockMovementViewSet(ModelViewSet):
         movement = self.get_object()
         try:
             movement = validate_movement(
-                movement.pk,
-                validated_by_user_id=request.user.id,
+                movement.pk, validated_by_user_id=request.user.id
             )
         except DjangoValidationError as exc:
             detail = getattr(exc, "message_dict", None) or exc.messages

@@ -1,7 +1,8 @@
 from django.db import transaction
-from rest_framework import generics, serializers
+from rest_framework import generics, serializers, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from accounts.models import Membership, MembershipRole, Role
 from core.permissions import HasActiveOrganization, IsOrganizationAdmin
@@ -53,23 +54,26 @@ class OrganizationMemberListCreateView(generics.ListCreateAPIView):
                 user_id=data["user_id"],
                 status=Membership.Status.INVITED,
             )
-            if data.get("role_id"):
+            role_id = data.get("role_id")
+            if role_id:
                 try:
                     role = Role.objects.get(
-                        pk=data["role_id"],
-                        organization=organization,
-                        is_active=True,
+                        pk=role_id, organization=organization, is_active=True
                     )
                 except Role.DoesNotExist as exc:
                     raise ValidationError({"role_id": "Rôle introuvable."}) from exc
                 MembershipRole.objects.create(membership=membership, role=role)
+            else:
+                role = Role.objects.filter(
+                    organization=organization, name="Opérateur", is_active=True
+                ).first()
+                if role:
+                    MembershipRole.objects.create(membership=membership, role=role)
 
-        return self.get_response(membership)
-
-    def get_response(self, membership):
-        from rest_framework.response import Response
-        from rest_framework import status
-        return Response(self.get_serializer(membership).data, status=status.HTTP_201_CREATED)
+        return Response(
+            self.get_serializer(membership).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class OrganizationMemberDetailView(generics.RetrieveUpdateAPIView):
@@ -83,12 +87,15 @@ class OrganizationMemberDetailView(generics.RetrieveUpdateAPIView):
 
     def update(self, request, *args, **kwargs):
         membership = self.get_object()
-        if str(membership.user_id) == str(request.user.id):
-            raise ValidationError("Vous ne pouvez pas modifier votre propre adhésion.")
-        if not IsOrganizationAdmin().has_permission(request, self):
+        is_self = str(membership.user_id) == str(request.user.id)
+        status_value = request.data.get("status")
+
+        if is_self:
+            if membership.status != Membership.Status.INVITED or status_value != Membership.Status.ACTIVE:
+                raise ValidationError("Vous ne pouvez accepter que votre propre invitation.")
+        elif not IsOrganizationAdmin().has_permission(request, self):
             raise ValidationError("Seul un administrateur peut modifier les adhésions.")
 
-        status_value = request.data.get("status")
         allowed = {choice for choice, _label in Membership.Status.choices}
         if status_value not in allowed:
             raise ValidationError({"status": "Statut d'adhésion invalide."})
