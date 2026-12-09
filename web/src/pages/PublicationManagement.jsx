@@ -205,7 +205,10 @@ export default function PublicationManagement() {
 
         <div className="publication-blocks-heading">
           <div><h3>Galerie : photos et textes associés</h3><p>Importez plusieurs photos : elles seront regroupées dans une galerie avec une légende commune. Jusqu'à 20 images, 10 Mo chacune.</p></div>
-          <label className="publication-file-button">+ Importer des photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading.length > 0 && isSuperAdmin && !form.organization_id} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
+          <div className="publication-upload-actions">
+            <label className="publication-file-button">+ Créer une galerie<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading.length > 0 && isSuperAdmin && !form.organization_id} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
+            <label className="publication-file-button publication-file-button--individual">+ Photo individuelle<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading.length > 0 && isSuperAdmin && !form.organization_id} onChange={(e) => { const file = e.target.files?.[0]; if (file) uploadImage(file, makeId(), "block"); e.target.value = ""; }} /></label>
+          </div>
         </div>
         {form.media_blocks.map((block, index) => (
           <section className="publication-media-editor" key={block.local_id}>
