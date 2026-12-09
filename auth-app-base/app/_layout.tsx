@@ -31,7 +31,9 @@ function RootNavigator() {
           <Stack.Protected guard={!!user}>
             <Stack.Screen name="index" />
             <Stack.Screen name="account" />
-            <Stack.Screen name="stock" />
+            <Stack.Protected guard={!!user && (user.is_superuser || user.service_code === "stock")}>
+              <Stack.Screen name="stock" />
+            </Stack.Protected>
           </Stack.Protected>
           <Stack.Protected guard={!user}>
             <Stack.Screen name="login" />
