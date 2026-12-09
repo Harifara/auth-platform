@@ -95,3 +95,55 @@ class MyOrganizationsView(generics.ListCreateAPIView):
             self.get_serializer(organization).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class SuperAdminOrganizationListView(generics.ListAPIView):
+    serializer_class = OrganizationSerializer
+    permission_classes = [IsAuthenticated, HasApprovedAccountToken]
+
+    def get_queryset(self):
+        if not self.request.auth or not self.request.auth.get("is_superuser", False):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Action réservée au superadministrateur.")
+        return Organization.objects.filter(is_active=True)
+
+
+class SuperAdminAssignOrganizationView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated, HasApprovedAccountToken]
+
+    def post(self, request):
+        from rest_framework.exceptions import PermissionDenied
+        from accounts.models import MembershipRole
+        from django.shortcuts import get_object_or_404
+
+        if not request.auth or not request.auth.get("is_superuser", False):
+            raise PermissionDenied("Action réservée au superadministrateur.")
+
+        organization_id = request.data.get("organization_id")
+        user_id = request.data.get("user_id")
+        if not organization_id or not user_id:
+            raise ValidationError({"detail": "organization_id et user_id sont obligatoires."})
+
+        organization = get_object_or_404(Organization, pk=organization_id, is_active=True)
+        with transaction.atomic():
+            Membership.objects.filter(user_id=user_id).exclude(organization=organization).delete()
+            membership, _created = Membership.objects.get_or_create(
+                organization=organization,
+                user_id=user_id,
+                defaults={"status": Membership.Status.ACTIVE},
+            )
+            membership.status = Membership.Status.ACTIVE
+            membership.save(update_fields=("status",))
+            membership.assigned_roles.all().delete()
+            operator_role = Role.objects.filter(
+                organization=organization, name="Opérateur", is_active=True
+            ).first()
+            if operator_role:
+                MembershipRole.objects.create(membership=membership, role=operator_role)
+
+        return Response({
+            "user_id": str(user_id),
+            "organization_id": str(organization.id),
+            "organization_name": organization.name,
+            "status": membership.status,
+        }, status=status.HTTP_200_OK)
