@@ -32,7 +32,14 @@ function ApprovedOnly() {
     : <Navigate to="/" replace />;
 }
 
-function StockOnly() {\n  const { user } = useAuth();\n  return (user?.is_superuser || user?.service_code === "stock")\n    ? <Outlet />\n    : <Navigate to="/" replace />;\n}\n\nfunction AdminOnly() {
+function StockOnly() {
+  const { user } = useAuth();
+  return (user?.is_superuser || user?.service_code === "stock")
+    ? <Outlet />
+    : <Navigate to="/" replace />;
+}
+
+function AdminOnly() {
   const { user } = useAuth();
   return (user?.role === "admin" || user?.is_superuser)
     ? <Outlet />
