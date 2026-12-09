@@ -17,7 +17,7 @@ const roleLabels = {
 };
 
 export default function Profile() {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, updateAvatar, removeAvatar } = useAuth();
   const { notify } = useNotification();
 
   const [profile, setProfile] = useState({
@@ -32,6 +32,7 @@ export default function Profile() {
 
   const [profileBusy, setProfileBusy] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
 
   const saveProfile = async (e) => {
@@ -57,6 +58,43 @@ export default function Profile() {
       });
     } finally {
       setProfileBusy(false);
+    }
+  };
+
+  const changeAvatar = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      notify({ type: "error", title: "Format non accepté", message: "Choisissez une image JPG, PNG ou WEBP." });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify({ type: "error", title: "Image trop volumineuse", message: "La photo ne doit pas dépasser 5 Mo." });
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      const data = new FormData();
+      data.append("avatar", file);
+      await updateAvatar(data);
+      notify({ type: "success", title: "Photo mise à jour", message: "Votre photo de profil a été enregistrée." });
+    } catch (err) {
+      notify({ type: "error", title: "Envoi impossible", message: err.message || "Impossible d'enregistrer la photo." });
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const deleteAvatar = async () => {
+    setAvatarBusy(true);
+    try {
+      await removeAvatar();
+      notify({ type: "success", title: "Photo supprimée", message: "Votre photo de profil a été supprimée." });
+    } catch (err) {
+      notify({ type: "error", title: "Suppression impossible", message: err.message || "Impossible de supprimer la photo." });
+    } finally {
+      setAvatarBusy(false);
     }
   };
 
@@ -128,8 +166,16 @@ export default function Profile() {
       </header>
 
       <section className="profile-overview panel">
-        <div className="profile-avatar">
-          {(user.full_name || user.email || "U").charAt(0).toUpperCase()}
+        <div className="profile-avatar-wrap">
+          {user.avatar_url ? <img className="profile-avatar" src={user.avatar_url} alt="Photo de profil" /> : <div className="profile-avatar">{(user.full_name || user.email || "U").charAt(0).toUpperCase()}</div>}
+          <div className="profile-avatar-actions">
+            <label className="secondary profile-avatar-picker">
+              {avatarBusy ? "En cours..." : user.avatar_url ? "Changer la photo" : "Ajouter une photo"}
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar} disabled={avatarBusy} />
+            </label>
+            {user.avatar_url && <button type="button" className="secondary" onClick={deleteAvatar} disabled={avatarBusy}>Supprimer</button>}
+            <small>JPG, PNG ou WEBP · 5 Mo maximum</small>
+          </div>
         </div>
 
         <div className="profile-identity">
