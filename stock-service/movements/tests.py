@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 from rest_framework.test import APITestCase
 
-from accounts.models import Membership
+from accounts.models import Membership, MembershipRole, Role
 from organizations.models import Organization
 from products.models import Product, Unit
 from warehouses.models import Warehouse
@@ -17,11 +17,19 @@ class StockApiTests(APITestCase):
         self.organization = Organization.objects.create(
             name="Organisation A", slug="organisation-a"
         )
-        Membership.objects.create(
+        membership = Membership.objects.create(
             organization=self.organization,
             user_id=self.user_id,
             status=Membership.Status.ACTIVE,
         )
+        admin_role = Role.objects.create(
+            organization=self.organization,
+            name="Administrateur",
+            description="Rôle de test",
+            is_system=True,
+        )
+        MembershipRole.objects.create(membership=membership, role=admin_role)
+
         self.unit = Unit.objects.create(
             organization=self.organization, name="Pièce", symbol="pcs"
         )
@@ -36,18 +44,15 @@ class StockApiTests(APITestCase):
             name="Dépôt principal",
             code="DEP-01",
         )
-        self.client.force_authenticate(user=SimpleNamespace(
-            id=self.user_id, is_authenticated=True
-        ))
+        self.client.force_authenticate(
+            user=SimpleNamespace(id=self.user_id, is_authenticated=True, is_superuser=False),
+            token={"account_status": "approved", "is_active": True},
+        )
         self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.organization.id))
 
     def test_products_are_scoped_to_selected_organization(self):
-        other = Organization.objects.create(
-            name="Organisation B", slug="organisation-b"
-        )
-        other_unit = Unit.objects.create(
-            organization=other, name="Carton", symbol="ctn"
-        )
+        other = Organization.objects.create(name="Organisation B", slug="organisation-b")
+        other_unit = Unit.objects.create(organization=other, name="Carton", symbol="ctn")
         Product.objects.create(
             organization=other, unit=other_unit,
             name="Secret autre organisation", sku="OTHER-001"
@@ -64,6 +69,37 @@ class StockApiTests(APITestCase):
         self.assertEqual(len(response.data), 1)
         self.assertEqual(str(response.data[0]["id"]), str(self.organization.id))
 
+    def test_create_organization_assigns_creator_as_admin(self):
+        response = self.client.post(
+            "/api/organizations/", {"name": "Nouvelle organisation"}, format="json"
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        organization = Organization.objects.get(pk=response.data["id"])
+        membership = Membership.objects.get(
+            organization=organization, user_id=self.user_id
+        )
+        self.assertEqual(membership.status, Membership.Status.ACTIVE)
+        self.assertTrue(MembershipRole.objects.filter(
+            membership=membership, role__name="Administrateur"
+        ).exists())
+        self.assertEqual(organization.roles.count(), 3)
+
+    def test_unapproved_account_token_cannot_access_stock(self):
+        self.client.force_authenticate(
+            user=SimpleNamespace(id=self.user_id, is_authenticated=True, is_superuser=False),
+            token={"account_status": "pending", "is_active": True},
+        )
+        response = self.client.get("/api/organizations/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_user_without_membership_cannot_access_another_organization(self):
+        other = Organization.objects.create(
+            name="Organisation privée", slug="organisation-privee"
+        )
+        self.client.credentials(HTTP_X_ORGANIZATION_ID=str(other.id))
+        response = self.client.get("/api/v1/products/")
+        self.assertEqual(response.status_code, 403)
+
     def test_stock_movement_validation_updates_inventory(self):
         response = self.client.post("/api/v1/movements/", {
             "product": str(self.product.id),
@@ -74,7 +110,6 @@ class StockApiTests(APITestCase):
         }, format="json")
         self.assertEqual(response.status_code, 201, response.data)
         movement_id = response.data["id"]
-
         validation = self.client.post(
             f"/api/v1/movements/{movement_id}/validate/", {}, format="json"
         )

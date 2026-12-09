@@ -573,3 +573,26 @@ class AdminAccessControlTests(APITestCase):
                 metadata__target_group_id=group.pk,
             ).exists()
         )
+
+
+class JwtAccountStatusClaimTests(APITestCase):
+    def test_registration_and_refresh_propagate_account_status_claim(self):
+        from rest_framework_simplejwt.tokens import AccessToken
+
+        response = self.client.post(
+            "/api/v1/auth/register/",
+            {"email": "claims@example.com", "password": PWD, "full_name": "Claims"},
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(AccessToken(response.data["access"])["account_status"], "pending")
+
+        user = User.objects.get(email="claims@example.com")
+        user.account_status = User.AccountStatus.APPROVED
+        user.save(update_fields=["account_status"])
+
+        refreshed = self.client.post(
+            "/api/v1/auth/token/refresh/",
+            {"refresh": response.data["refresh"]},
+        )
+        self.assertEqual(refreshed.status_code, 200, refreshed.data)
+        self.assertEqual(AccessToken(refreshed.data["access"])["account_status"], "approved")
