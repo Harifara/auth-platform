@@ -840,3 +840,33 @@ button:not(:disabled):active { transform:translateY(1px); }
 .public-media-block img { display:block; width:100%; max-height:650px; object-fit:contain; border-radius:12px; background:#f1f5f9; }
 .public-media-block figcaption { margin-top:10px; color:#475569; font-size:13px; line-height:1.8; white-space:pre-wrap; }
 @media(max-width:600px) { .publication-blocks-heading { align-items:stretch; flex-direction:column; } .publication-file-button { width:100%; } }
+
+
+/* Per-publication editorial layout controls */
+.publication-layout-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.publication-layout-controls label { min-width:0; }
+.public-media-block { display:flex; align-items:center; gap:22px; width:100%; margin:28px 0; }
+.public-media-block img { display:block; width:100%; max-height:650px; object-fit:contain; border-radius:12px; background:#f1f5f9; }
+.public-media-block figcaption { flex:1; min-width:0; margin:0; color:#475569; font-size:13px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
+.public-media-block--small { width:42%; }
+.public-media-block--medium { width:65%; }
+.public-media-block--large { width:85%; }
+.public-media-block--full { width:100%; }
+.public-media-block--align-left { margin-right:auto; }
+.public-media-block--align-center { margin-left:auto; margin-right:auto; }
+.public-media-block--align-right { margin-left:auto; }
+.public-media-block--caption-top,.public-media-block--caption-bottom { flex-direction:column; align-items:stretch; }
+.public-media-block--caption-left { flex-direction:row; }
+.public-media-block--caption-left figcaption { order:0; }
+.public-media-block--caption-left img { order:1; }
+.public-media-block--caption-right { flex-direction:row; }
+.public-media-block--caption-right img { order:0; }
+.public-media-block--caption-right figcaption { order:1; }
+.public-media-block--caption-left img,.public-media-block--caption-right img { width:55%; flex:0 0 55%; }
+.public-media-block--caption-left figcaption,.public-media-block--caption-right figcaption { width:45%; }
+@media(max-width:700px) {
+  .publication-layout-controls { grid-template-columns:1fr; }
+  .public-media-block,.public-media-block--small,.public-media-block--medium,.public-media-block--large,.public-media-block--full { width:100%; }
+  .public-media-block--caption-left,.public-media-block--caption-right { flex-direction:column; }
+  .public-media-block--caption-left img,.public-media-block--caption-right img { width:100%; flex:auto; }
+}
