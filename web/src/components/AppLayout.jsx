@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
 import { useNotification } from "../NotificationContext.jsx";
 
@@ -20,6 +20,8 @@ export default function AppLayout() {
   const { user, logout } = useAuth();
   const { notify } = useNotification();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [stockMenuOpen, setStockMenuOpen] = useState(location.pathname.startsWith("/stock"));
   const [signingOut, setSigningOut] = useState(false);
 
   const approved = user?.account_status === "approved";
@@ -67,15 +69,7 @@ export default function AppLayout() {
     ...(approved
       ? [
           { to: "/activity", label: "Mon activité", icon: "◷" },
-          ...(canUseStock ? [
-      { to: "/stock", label: "Vue d'ensemble", icon: "▦", end: true },
-      { to: "/stock/products", label: "Produits", icon: "▣", stockSub: true },
-      { to: "/stock/warehouses", label: "Entrepôts", icon: "▤", stockSub: true },
-      { to: "/stock/inventory", label: "Stocks", icon: "▥", stockSub: true },
-      { to: "/stock/expiry", label: "Péremption", icon: "◷", stockSub: true },
-      { to: "/stock/movements", label: "Mouvements", icon: "⇄", stockSub: true },
-      { to: "/stock/members", label: "Membres", icon: "♙", stockSub: true },
-    ] : []),
+
         ]
       : []),
     ...(approved && isAdmin
@@ -109,16 +103,39 @@ export default function AppLayout() {
               key={link.to}
               to={link.to}
               end={link.end}
-              className={({ isActive }) =>
-                isActive ? (link.stockSub ? "side-link stock-sub-link active" : "side-link active") : (link.stockSub ? "side-link stock-sub-link" : "side-link")
-              }
+              className={({ isActive }) => isActive ? "side-link active" : "side-link"}
             >
-              <span className="side-icon" aria-hidden="true">
-                {link.icon}
-              </span>
+              <span className="side-icon" aria-hidden="true">{link.icon}</span>
               <span>{link.label}</span>
             </NavLink>
           ))}
+          {approved && canUseStock && (
+            <div className="service-menu">
+              <button
+                type="button"
+                className={location.pathname.startsWith("/stock") ? "side-link service-menu-trigger active" : "side-link service-menu-trigger"}
+                aria-expanded={stockMenuOpen}
+                onClick={() => setStockMenuOpen((open) => !open)}
+              >
+                <span className="side-icon" aria-hidden="true">▦</span>
+                <span>Stock</span>
+                <span className="service-menu-chevron" aria-hidden="true">{stockMenuOpen ? "⌄" : "›"}</span>
+              </button>
+              {stockMenuOpen && (
+                <div className="service-submenu">
+                  <NavLink end to="/stock" className={({isActive}) => isActive ? "service-sub-link active" : "service-sub-link"}>
+                    <span>Vue d'ensemble</span>
+                  </NavLink>
+                  <NavLink to="/stock/products" className={({isActive}) => isActive ? "service-sub-link active" : "service-sub-link"}>Produits</NavLink>
+                  <NavLink to="/stock/warehouses" className={({isActive}) => isActive ? "service-sub-link active" : "service-sub-link"}>Entrepôts</NavLink>
+                  <NavLink to="/stock/inventory" className={({isActive}) => isActive ? "service-sub-link active" : "service-sub-link"}>Stocks</NavLink>
+                  <NavLink to="/stock/expiry" className={({isActive}) => isActive ? "service-sub-link active" : "service-sub-link"}>Péremption</NavLink>
+                  <NavLink to="/stock/movements" className={({isActive}) => isActive ? "service-sub-link active" : "service-sub-link"}>Mouvements</NavLink>
+                  <NavLink to="/stock/members" className={({isActive}) => isActive ? "service-sub-link active" : "service-sub-link"}>Membres</NavLink>
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         <div className="sidebar-bottom">
