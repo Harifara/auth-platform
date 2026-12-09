@@ -24,6 +24,7 @@ export default function AppLayout() {
 
   const approved = user?.account_status === "approved";
   const isAdmin = user?.role === "admin" || user?.is_superuser;
+  const canUseStock = user?.is_superuser || user?.service_code === "stock";
 
   const signOut = async () => {
     if (signingOut) return;
@@ -66,7 +67,7 @@ export default function AppLayout() {
     ...(approved
       ? [
           { to: "/activity", label: "Mon activité", icon: "◷" },
-          { to: "/stock", label: "Gestion de stock", icon: "▦" },
+          ...(canUseStock ? [{ to: "/stock", label: "Gestion de stock", icon: "▦" }] : []),
         ]
       : []),
     ...(approved && isAdmin
