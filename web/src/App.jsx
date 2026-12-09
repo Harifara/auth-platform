@@ -34,7 +34,7 @@ function ApprovedOnly() {
 
 function AdminOnly() {
   const { user } = useAuth();
-  return user?.role === "admin"
+  return (user?.role === "admin" || user?.is_superuser)
     ? <Outlet />
     : <Navigate to="/" replace />;
 }
