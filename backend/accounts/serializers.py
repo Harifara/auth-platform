@@ -127,6 +127,15 @@ class VerifyEmailSerializer(serializers.Serializer):
     token = serializers.CharField()
 
 
+class StockMemberCandidateSerializer(serializers.ModelSerializer):
+    """Informations minimales pour choisir un membre de l'organisation."""
+
+    class Meta:
+        model = User
+        fields = ("id", "email", "full_name", "avatar_url", "role")
+        read_only_fields = fields
+
+
 class AdminUserListSerializer(serializers.ModelSerializer):
     """Informations affichÃ©es dans la liste administrative."""
 
