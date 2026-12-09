@@ -52,11 +52,18 @@ class MyInvitationsView(generics.ListAPIView):
     permission_classes = [IsAuthenticated, HasApprovedAccountToken]
 
     def get_queryset(self):
-        return Membership.objects.filter(
+        token = self.request.auth
+        queryset = Membership.objects.filter(
             user_id=self.request.user.id,
             status=Membership.Status.INVITED,
             organization__is_active=True,
-        ).select_related("organization").prefetch_related("assigned_roles__role")
+        )
+        if token and token.get("is_superuser", False):
+            return queryset.select_related("organization").prefetch_related("assigned_roles__role")
+        assigned_org = token.get("organization_id") if token else None
+        if not assigned_org or token.get("service_code") != "stock":
+            return queryset.none()
+        return queryset.filter(organization_id=assigned_org).select_related("organization").prefetch_related("assigned_roles__role")
 
 
 class AcceptInvitationView(APIView):
