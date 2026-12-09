@@ -43,7 +43,7 @@ export default function Dashboard() {
 
   const status = STATUS[user?.account_status] || STATUS.pending;
   const approved = user?.account_status === "approved";
-  const emailVerified = Boolean(user?.is_email_verified);
+  const emailVerified = Boolean(user?.is_email_verified);\n  const canUseStock = user?.is_superuser || user?.service_code === "stock";
 
   return (
     <div className="dashboard">
