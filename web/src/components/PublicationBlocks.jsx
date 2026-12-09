@@ -32,7 +32,7 @@ export default function PublicationBlocks({ item }) {
             {block.autoplay && carousel && photos.map((photo, photoIndex) => tile(photo, photoIndex, true))}
           </div>
           {block.caption && block.caption_position !== "overlay" && <p className="public-gallery-caption">{block.caption}</p>}
-          {block.caption && block.caption_position === "overlay" && !block.overlay_text && <div className={`public-gallery-overlay public-overlay--${block.overlay_position || "bottom-left"} public-overlay-color--${block.overlay_color || "light"} public-overlay-bg--${block.overlay_background || "dark"}`}><span>{block.caption}</span></div>}
+          {block.caption && block.caption_position === "overlay" && !block.overlay_text && <div className={`public-gallery-overlay public-overlay--${block.overlay_position || "bottom-left"} ${block.overlay_x != null || block.overlay_y != null ? "public-overlay-custom" : ""} public-overlay-color--${block.overlay_color || "light"} public-overlay-bg--${block.overlay_background || "dark"}`} style={{ "--overlay-x": block.overlay_x ?? 22, "--overlay-y": block.overlay_y ?? 82 }}><span>{block.caption}</span></div>}
         </section>
       );
     }
