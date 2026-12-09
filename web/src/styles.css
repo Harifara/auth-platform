@@ -588,3 +588,19 @@ button:not(:disabled):active { transform:translateY(1px); }
 .stock-alert-dot.warning { background:#f59e0b; }
 .stock-alert-dot.expired { background:#7f1d1d; }
 @media(max-width:760px) { .stock-analytics-grid { grid-template-columns:1fr; } }
+
+
+/* Modal dialogs and action buttons for service workspaces */
+.stock-primary-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 15px; border:0; border-radius:9px; background:#166534; color:#fff; font-size:12px; font-weight:800; cursor:pointer; }
+.stock-primary-button:hover { background:#14532d; }
+.stock-modal-backdrop { position:fixed; z-index:1200; inset:0; display:grid; place-items:center; padding:20px; background:rgba(15,23,42,.56); backdrop-filter:blur(3px); }
+.stock-modal { width:min(100%,620px); max-height:min(90vh,820px); overflow:auto; padding:24px; border:1px solid #e2e8f0; border-radius:16px; background:#fff; box-shadow:0 24px 80px rgba(15,23,42,.28); }
+.stock-modal-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.stock-modal-heading h2 { margin:0; color:#172033; font-size:19px; }
+.stock-modal-close { width:34px; height:34px; border:0; border-radius:9px; background:#f1f5f9; color:#475569; font-size:23px; line-height:1; }
+.stock-modal-actions { display:flex; justify-content:flex-end; gap:10px; grid-column:1/-1; padding-top:10px; }
+.stock-modal-actions button { padding:10px 15px; border:0; border-radius:8px; background:#166534; color:#fff; font-size:12px; font-weight:750; }
+.stock-modal-actions button.secondary { border:1px solid #dbe3ec; background:#fff; color:#475569; }
+.stock-page .stock-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.stock-page .stock-panel-heading h2 { margin:0; }
+@media(max-width:600px) { .stock-modal { padding:18px; } .stock-page .stock-panel-heading { align-items:flex-start; flex-direction:column; } .stock-primary-button { width:100%; } }
