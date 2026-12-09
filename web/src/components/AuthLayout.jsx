@@ -38,7 +38,7 @@ export default function AuthLayout({ eyebrow, title, description, children, foot
         </div>
 
         <div className="auth-brand-footer">
-          AUTH PLATFORM · Gestion des comptes
+          E.C.A.R.T · Gestion des comptes
         </div>
       </section>
 
