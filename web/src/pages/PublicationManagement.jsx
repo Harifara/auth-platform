@@ -119,16 +119,31 @@ export default function PublicationManagement() {
     }
   };
 
-  const addFiles = (fileList) => {
+  const addFiles = async (fileList) => {
     const selected = Array.from(fileList || []);
-    const remaining = 20 - form.media_blocks.length;
-    if (selected.length > remaining) {
-      notify({ type: "error", title: "Limite de photos", message: "Une publication peut contenir 20 photos maximum. Il vous reste " + Math.max(0, remaining) + " emplacement(s)." });
+    const currentPhotos = form.media_blocks.reduce((total, block) => total + (block.type === "gallery" || block.type === "carousel" ? (block.images || []).length : (block.image_url ? 1 : 0)), 0);
+    const remaining = 20 - currentPhotos;
+    if (selected.length > remaining) notify({ type: "error", title: "Limite de photos", message: "Une publication peut contenir 20 photos maximum. Il vous reste " + Math.max(0, remaining) + " emplacement(s)." });
+    const files = selected.slice(0, Math.max(0, remaining)).filter((file) => ACCEPTED_TYPES.includes(file.type) && file.size <= MAX_IMAGE_SIZE);
+    if (!files.length) return;
+    const localId = makeId();
+    const initialImages = files.map((file) => ({ image_url: "", caption: "", preview_url: URL.createObjectURL(file) }));
+    setForm((current) => ({ ...current, media_blocks: [...current.media_blocks, { local_id: localId, type: "gallery", layout: "grid", images: initialImages, caption: "", columns: 3, direction: "ltr", autoplay: false, image_size: "full", image_position: "center", caption_position: "bottom" }] }));
+    setUploading((current) => [...current, localId]);
+    const organizationId = form.organization_id || user?.organization_id;
+    try {
+      await Promise.all(files.map(async (file, index) => {
+        const body = new FormData();
+        body.append("image", file);
+        if (isSuperAdmin && organizationId) body.append("organization_id", organizationId);
+        const result = await api("/publications/media/upload/", { method: "POST", body });
+        setForm((current) => ({ ...current, media_blocks: current.media_blocks.map((block) => block.local_id === localId ? { ...block, images: block.images.map((image, imageIndex) => imageIndex === index ? { ...image, image_url: result.url, preview_url: result.url } : image) } : block) }));
+      }));
+    } catch (error) {
+      notify({ type: "error", title: "Importation partielle", message: error.message || "Certaines photos n'ont pas pu être envoyées. Vous pouvez retirer la galerie et recommencer." });
+    } finally {
+      setUploading((current) => current.filter((id) => id !== localId));
     }
-    selected.slice(0, Math.max(0, remaining)).forEach((file) => {
-      const id = makeId();
-      uploadImage(file, id, "block");
-    });
   };
 
   const save = async (event) => {
@@ -141,7 +156,10 @@ export default function PublicationManagement() {
     try {
       const payload = {
         ...form,
-        media_blocks: form.media_blocks.filter((block) => block.image_url).map(({ image_url, caption, image_size, image_position, caption_position }) => ({ image_url, caption, image_size, image_position, caption_position })),
+        media_blocks: form.media_blocks.map((block) => {
+          if (block.type === "gallery" || block.type === "carousel") return { type: block.layout === "carousel" ? "carousel" : "gallery", layout: block.layout, images: (block.images || []).filter((image) => image.image_url).map(({ image_url, caption }) => ({ image_url, caption })), caption: block.caption || "", columns: block.columns || 3, direction: block.direction || "ltr", autoplay: Boolean(block.autoplay), image_size: block.image_size || "full", image_position: block.image_position || "center", caption_position: block.caption_position || "bottom" };
+          return block.image_url ? { type: "image", image_url: block.image_url, caption: block.caption || "", image_size: block.image_size || "large", image_position: block.image_position || "center", caption_position: block.caption_position || "bottom" } : null;
+        }).filter(Boolean),
       };
       delete payload.cover_preview;
       if (isSuperAdmin && !editing) {
@@ -174,7 +192,7 @@ export default function PublicationManagement() {
 
   return (
     <div className="publication-admin-page">
-      <header className="page-header"><div><span className="page-eyebrow">SERVICE PUBLICATION</span><h1>Gestion des publications</h1><p>Créez des articles avec plusieurs photos et un texte associé à chacune.</p></div><span className="profile-tag approved">{items.length} contenu(s)</span></header>
+      <header className="page-header"><div><span className="page-eyebrow">SERVICE PUBLICATION</span><h1>Gestion des publications</h1><p>Créez des articles avec photos individuelles, galeries à légende commune et carrousels.</p></div><span className="profile-tag approved">{items.length} contenu(s)</span></header>
       <form className="panel publication-form" onSubmit={save}>
         <div className="publication-form-heading"><div><h2>{editing ? "Modifier la publication" : "Nouvelle publication"}</h2><p>Les brouillons restent privés. Seuls les contenus publiés apparaissent sur la page d'accueil.</p></div>{editing && <button type="button" className="secondary" onClick={reset}>Annuler</button>}</div>
         {isSuperAdmin ? <label>Organisation<select required disabled={Boolean(editing) || uploading.length > 0} value={form.organization_id} onChange={(e) => { const org = organizations.find((item) => String(item.id) === e.target.value); setForm({ ...form, organization_id: e.target.value, organization_name: org?.name || "" }); }}><option value="">Sélectionner une organisation</option>{organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}</select></label> : <label>Organisation<input readOnly value={form.organization_name || "Organisation attribuée à votre compte"} /></label>}
@@ -186,15 +204,27 @@ export default function PublicationManagement() {
         {form.cover_preview && <img className="publication-media-preview" src={form.cover_preview} alt="Aperçu de la couverture" />}
 
         <div className="publication-blocks-heading">
-          <div><h3>Galerie : photos et textes associés</h3><p>Sélectionnez plusieurs photos depuis votre ordinateur. Jusqu'à 20 images, 10 Mo chacune (JPG, PNG, WEBP).</p></div>
+          <div><h3>Galerie : photos et textes associés</h3><p>Importez plusieurs photos : elles seront regroupées dans une galerie avec une légende commune. Jusqu'à 20 images, 10 Mo chacune.</p></div>
           <label className="publication-file-button">+ Importer des photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading.length > 0 && isSuperAdmin && !form.organization_id} onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} /></label>
         </div>
         {form.media_blocks.map((block, index) => (
           <section className="publication-media-editor" key={block.local_id}>
-            <div className="publication-media-editor-head"><strong>Photo {index + 1}</strong><button type="button" className="danger" onClick={() => removeBlock(block.local_id)}>Retirer</button></div>
-            {block.preview_url && <img className="publication-media-preview" src={block.preview_url} alt={"Aperçu photo " + (index + 1)} />}
-            {uploading.includes(block.local_id) && <small className="publication-uploading">Importation de la photo…</small>}
-            <div className="publication-layout-controls"><label>Taille de la photo<select value={block.image_size || "large"} onChange={(e) => updateBlock(block.local_id, "image_size", e.target.value)}><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option><option value="full">Pleine largeur</option></select></label><label>Position de la photo<select value={block.image_position || "center"} onChange={(e) => updateBlock(block.local_id, "image_position", e.target.value)}><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option></select></label><label>Position du texte / légende<select value={block.caption_position || "bottom"} onChange={(e) => updateBlock(block.local_id, "caption_position", e.target.value)}><option value="left">À gauche de la photo</option><option value="right">À droite de la photo</option><option value="top">Au-dessus de la photo</option><option value="bottom">En dessous de la photo</option></select></label></div><label>Texte associé à cette photo<textarea rows="3" value={block.caption || ""} onChange={(e) => updateBlock(block.local_id, "caption", e.target.value)} placeholder="Décrivez cette photo ou ajoutez une explication…" /></label>
+            <div className="publication-media-editor-head"><strong>{block.type === "gallery" || block.type === "carousel" ? "Bloc de galerie " + (index + 1) : "Photo " + (index + 1)}</strong><button type="button" className="danger" onClick={() => removeBlock(block.local_id)}>Retirer</button></div>
+            {block.type === "gallery" || block.type === "carousel" ? <>
+              <div className="publication-gallery-editor-preview">{(block.images || []).map((image, imageIndex) => <div key={imageIndex}><img src={image.preview_url || image.image_url} alt={"Photo " + (imageIndex + 1)} /><small>Photo {imageIndex + 1}</small></div>)}</div>
+              <div className="publication-layout-controls">
+                <label>Présentation<select value={block.layout || "grid"} onChange={(e) => updateBlock(block.local_id, "layout", e.target.value)}><option value="grid">Grille rectangulaire</option><option value="carousel">Carrousel défilant</option></select></label>
+                {block.layout === "grid" ? <label>Colonnes<select value={block.columns || 3} onChange={(e) => updateBlock(block.local_id, "columns", Number(e.target.value))}><option value="2">2 colonnes</option><option value="3">3 colonnes</option><option value="4">4 colonnes</option></select></label> : <label>Sens du défilement<select value={block.direction || "ltr"} onChange={(e) => updateBlock(block.local_id, "direction", e.target.value)}><option value="ltr">De gauche à droite</option><option value="rtl">De droite à gauche</option></select></label>}
+                <label>Défilement automatique<select value={block.autoplay ? "yes" : "no"} onChange={(e) => updateBlock(block.local_id, "autoplay", e.target.value === "yes")}><option value="no">Non, manuel</option><option value="yes">Oui</option></select></label>
+              </div>
+              <label>Légende commune<textarea rows="3" value={block.caption || ""} onChange={(e) => updateBlock(block.local_id, "caption", e.target.value)} placeholder="Une seule légende pour toutes les photos de cette galerie…" /></label>
+              <label>Ajouter d'autres photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { const extra = Array.from(e.target.files || []); const valid = extra.filter((file) => ACCEPTED_TYPES.includes(file.type) && file.size <= MAX_IMAGE_SIZE); if (valid.length) { notify({ type: "info", title: "Ajout de photos", message: "Pour conserver une galerie cohérente, importez les photos supplémentaires avec le bouton principal." }); } e.target.value = ""; }} /></label>
+            </> : <>
+              {block.preview_url && <img className="publication-media-preview" src={block.preview_url} alt={"Aperçu photo " + (index + 1)} />}
+              <div className="publication-layout-controls"><label>Taille de la photo<select value={block.image_size || "large"} onChange={(e) => updateBlock(block.local_id, "image_size", e.target.value)}><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option><option value="full">Pleine largeur</option></select></label><label>Position de la photo<select value={block.image_position || "center"} onChange={(e) => updateBlock(block.local_id, "image_position", e.target.value)}><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option></select></label><label>Position du texte / légende<select value={block.caption_position || "bottom"} onChange={(e) => updateBlock(block.local_id, "caption_position", e.target.value)}><option value="left">À gauche de la photo</option><option value="right">À droite de la photo</option><option value="top">Au-dessus de la photo</option><option value="bottom">En dessous de la photo</option></select></label></div>
+              <label>Texte associé à cette photo<textarea rows="3" value={block.caption || ""} onChange={(e) => updateBlock(block.local_id, "caption", e.target.value)} placeholder="Décrivez cette photo…" /></label>
+            </>}
+            {uploading.includes(block.local_id) && <small className="publication-uploading">Importation des photos…</small>}
           </section>
         ))}
         <div className="publication-form-row"><label>Catégorie<input maxLength="80" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Actualité, annonce…" /></label><label>Statut<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="draft">Brouillon</option><option value="published">Publier maintenant</option><option value="archived">Archiver</option></select></label></div>
