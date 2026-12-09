@@ -1,3 +1,106 @@
-from django.test import TestCase
+import uuid
+from types import SimpleNamespace
 
-# Create your tests here.
+from rest_framework.test import APITestCase
+
+from accounts.models import Membership
+from organizations.models import Organization
+from products.models import Product, Unit
+from warehouses.models import Warehouse
+from inventory.models import Inventory
+from movements.models import StockMovement
+
+
+class StockApiTests(APITestCase):
+    def setUp(self):
+        self.user_id = uuid.uuid4()
+        self.organization = Organization.objects.create(
+            name="Organisation A", slug="organisation-a"
+        )
+        Membership.objects.create(
+            organization=self.organization,
+            user_id=self.user_id,
+            status=Membership.Status.ACTIVE,
+        )
+        self.unit = Unit.objects.create(
+            organization=self.organization, name="Pièce", symbol="pcs"
+        )
+        self.product = Product.objects.create(
+            organization=self.organization,
+            unit=self.unit,
+            name="Produit test",
+            sku="TEST-001",
+        )
+        self.warehouse = Warehouse.objects.create(
+            organization=self.organization,
+            name="Dépôt principal",
+            code="DEP-01",
+        )
+        self.client.force_authenticate(user=SimpleNamespace(
+            id=self.user_id, is_authenticated=True
+        ))
+        self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.organization.id))
+
+    def test_products_are_scoped_to_selected_organization(self):
+        other = Organization.objects.create(
+            name="Organisation B", slug="organisation-b"
+        )
+        other_unit = Unit.objects.create(
+            organization=other, name="Carton", symbol="ctn"
+        )
+        Product.objects.create(
+            organization=other, unit=other_unit,
+            name="Secret autre organisation", sku="OTHER-001"
+        )
+        response = self.client.get("/api/v1/products/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["sku"], "TEST-001")
+
+    def test_organization_list_does_not_require_organization_header(self):
+        self.client.credentials()
+        response = self.client.get("/api/organizations/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(str(response.data[0]["id"]), str(self.organization.id))
+
+    def test_stock_movement_validation_updates_inventory(self):
+        response = self.client.post("/api/v1/movements/", {
+            "product": str(self.product.id),
+            "movement_type": StockMovement.MovementType.IN,
+            "quantity": "12.500",
+            "destination_warehouse": str(self.warehouse.id),
+            "reference": "RECEPTION-001",
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        movement_id = response.data["id"]
+
+        validation = self.client.post(
+            f"/api/v1/movements/{movement_id}/validate/", {}, format="json"
+        )
+        self.assertEqual(validation.status_code, 200, validation.data)
+        inventory = Inventory.objects.get(
+            organization=self.organization,
+            product=self.product,
+            warehouse=self.warehouse,
+        )
+        self.assertEqual(str(inventory.quantity), "12.500")
+        self.assertEqual(validation.data["status"], StockMovement.Status.VALIDATED)
+
+    def test_movement_cannot_remove_more_stock_than_available(self):
+        response = self.client.post("/api/v1/movements/", {
+            "product": str(self.product.id),
+            "movement_type": StockMovement.MovementType.OUT,
+            "quantity": "2.000",
+            "source_warehouse": str(self.warehouse.id),
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        movement_id = response.data["id"]
+        validation = self.client.post(
+            f"/api/v1/movements/{movement_id}/validate/", {}, format="json"
+        )
+        self.assertEqual(validation.status_code, 400)
+        self.assertEqual(
+            StockMovement.objects.get(pk=movement_id).status,
+            StockMovement.Status.DRAFT,
+        )
