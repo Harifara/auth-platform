@@ -33,5 +33,8 @@ class AccountTokenRefreshSerializer(TokenRefreshSerializer):
         # Le statut courant est propagé aux nouveaux access/refresh tokens.
         refresh["account_status"] = user.account_status
         refresh["is_active"] = user.is_active
+        refresh["is_superuser"] = user.is_superuser
+        refresh["organization_id"] = str(user.organization_id) if user.organization_id else ""
+        refresh["service_code"] = user.service_code or ""
         attrs["refresh"] = str(refresh)
         return super().validate(attrs)
