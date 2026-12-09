@@ -45,7 +45,6 @@ export default function Dashboard() {
   const approved = user?.account_status === "approved";
   const emailVerified = Boolean(user?.is_email_verified);
   const canUseStock = user?.is_superuser || user?.service_code === "stock";
-  const canUseStock = user?.is_superuser || user?.service_code === "stock";
 
   return (
     <div className="dashboard">
