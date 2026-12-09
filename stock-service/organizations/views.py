@@ -37,6 +37,8 @@ class MyOrganizationsView(generics.ListCreateAPIView):
             return Organization.objects.filter(is_active=True)
         if not token or token.get("service_code") not in ("stock", "publication") or not token.get("organization_id"):
             return Organization.objects.none()
+        if token.get("service_code") == "publication":
+            return Organization.objects.filter(pk=token.get("organization_id"), is_active=True)
         return Organization.objects.filter(
             pk=token.get("organization_id"),
             memberships__user_id=self.request.user.id,
