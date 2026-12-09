@@ -60,3 +60,16 @@ class PublicationManagementDetailView(generics.RetrieveUpdateDestroyAPIView):
         if not user.is_superuser:
             queryset = queryset.filter(organization_id=user.organization_id)
         return queryset
+
+
+class PublicPublicationDetailView(generics.RetrieveAPIView):
+    serializer_class = PublicPublicationSerializer
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    lookup_field = "id"
+
+    def get_queryset(self):
+        return Publication.objects.filter(
+            status=Publication.Status.PUBLISHED,
+            published_at__lte=timezone.now(),
+        )
