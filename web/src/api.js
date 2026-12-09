@@ -47,11 +47,12 @@ export async function api(path, options = {}) {
     baseUrl = API, headers: extraHeaders = {},
   } = options;
   const send = () => {
-    const headers = { "Content-Type": "application/json", "X-Client": "web", ...extraHeaders };
+    const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+    const headers = { ...(isFormData ? {} : { "Content-Type": "application/json" }), "X-Client": "web", ...extraHeaders };
     const tokens = tokenStore.get();
     if (auth && tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
     return fetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
-      method, headers, body: body !== undefined ? JSON.stringify(body) : undefined,
+      method, headers, body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
     });
   };
 
