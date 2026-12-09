@@ -959,7 +959,7 @@ button:not(:disabled):active { transform:translateY(1px); }
 .public-gallery-block--mosaic .public-gallery-tile img { aspect-ratio:auto; }
 .public-tile-overlay,.public-tile-caption { display:block; margin:0; padding:8px 10px; color:#475569; font-size:12px; line-height:1.5; }
 .public-tile-overlay { position:absolute; right:8px; bottom:8px; left:8px; border-radius:7px; background:rgba(10,25,19,.68); color:#fff; }
-.public-gallery-overlay { top:auto; right:auto; bottom:16px; left:16px; }
+.public-gallery-overlay { z-index:3; }
 .public-editorial-text { margin:28px 0; color:#334155; font-size:14px; line-height:1.9; white-space:pre-wrap; overflow-wrap:anywhere; }
 .public-editorial-text h2 { margin:0 0 10px; color:#172033; font-size:clamp(19px,2.5vw,28px); }
 .public-editorial-text p { margin:0; }
