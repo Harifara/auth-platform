@@ -79,6 +79,9 @@ if env("POSTGRES_DB"):
             "HOST": env("POSTGRES_HOST", "localhost"),
             "PORT": env("POSTGRES_PORT", "5432"),
             "CONN_MAX_AGE": 60,
+            "CONN_HEALTH_CHECKS": True,
+            # Supabase requires encrypted PostgreSQL connections.
+            "OPTIONS": {"sslmode": "require"},
         }
     }
 else:
@@ -124,13 +127,11 @@ REST_FRAMEWORK = {
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
-    # Refresh long : permet à l'app mobile de rester connectée longtemps.
     "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
-    # Même clé que stock-service pour la validation des JWT entre services.
     "SIGNING_KEY": env("AUTH_JWT_SIGNING_KEY") or SECRET_KEY,
 }
 
@@ -143,8 +144,6 @@ SPECTACULAR_SETTINGS = {
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 CORS_ALLOW_HEADERS = (*default_headers, "x-client")
-# En-tête portant l'IP réelle du client, posé par votre proxy (Render : True-Client-IP).
-# Laisser vide en local.
 AUDIT_IP_HEADER = env("AUDIT_IP_HEADER", "")
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:5173")
 EMAIL_VERIFY_MAX_AGE = 3 * 24 * 3600
