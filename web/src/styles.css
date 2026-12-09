@@ -604,3 +604,46 @@ button:not(:disabled):active { transform:translateY(1px); }
 .stock-page .stock-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .stock-page .stock-panel-heading h2 { margin:0; }
 @media(max-width:600px) { .stock-modal { padding:18px; } .stock-page .stock-panel-heading { align-items:flex-start; flex-direction:column; } .stock-primary-button { width:100%; } }
+
+
+/* Service landing panels — factual status, without placeholder metrics */
+.service-readiness-card {
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:20px 22px;
+  border:1px solid #dce9e1;
+  border-radius:14px;
+  background:linear-gradient(110deg,#f0fdf4 0%,#ffffff 76%);
+}
+.service-readiness-icon {
+  display:grid;
+  width:44px;
+  height:44px;
+  flex:0 0 44px;
+  place-items:center;
+  border-radius:12px;
+  background:#dcfce7;
+  color:#166534;
+  font-size:20px;
+  font-weight:800;
+}
+.service-readiness-copy { min-width:0; flex:1; }
+.service-readiness-copy .eyebrow { color:#15803d; }
+.service-readiness-copy h2 { margin:4px 0 5px; color:#14532d; font-size:15px; }
+.service-readiness-copy p { margin:0; color:#64748b; font-size:11px; line-height:1.6; }
+.service-readiness-status {
+  flex:0 0 auto;
+  padding:6px 10px;
+  border:1px solid #dbeafe;
+  border-radius:20px;
+  background:#eff6ff;
+  color:#1d4ed8;
+  font-size:9px;
+  font-weight:800;
+  white-space:nowrap;
+}
+@media(max-width:600px) {
+  .service-readiness-card { align-items:flex-start; flex-wrap:wrap; padding:17px; }
+  .service-readiness-status { margin-left:60px; }
+}
