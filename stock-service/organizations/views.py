@@ -32,6 +32,8 @@ class MyOrganizationsView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, HasApprovedAccountToken]
 
     def get_queryset(self):
+        if self.request.auth and self.request.auth.get("is_superuser", False):
+            return Organization.objects.filter(is_active=True)
         return Organization.objects.filter(
             memberships__user_id=self.request.user.id,
             memberships__status=Membership.Status.ACTIVE,
@@ -39,6 +41,9 @@ class MyOrganizationsView(generics.ListCreateAPIView):
         ).distinct()
 
     def create(self, request, *args, **kwargs):
+        if not request.auth or not request.auth.get("is_superuser", False):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Seul le superadministrateur peut créer une organisation.")
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
