@@ -56,7 +56,7 @@ export default function PublicationManagement() {
       excerpt: item.excerpt || "",
       content: item.content,
       image_url: item.image_url || "",
-      media_blocks: (item.media_blocks || []).map((block) => ({ ...block, local_id: makeId(), preview_url: block.image_url })),
+      media_blocks: (item.media_blocks || []).map((block) => ({ image_size: "large", image_position: "center", caption_position: "bottom", ...block, local_id: makeId(), preview_url: block.image_url })),
       category: item.category || "",
       status: item.status,
     });
@@ -93,7 +93,7 @@ export default function PublicationManagement() {
     if (target === "cover") setForm((current) => ({ ...current, image_url: "", cover_preview: preview }));
     else setForm((current) => ({
       ...current,
-      media_blocks: [...current.media_blocks, { local_id: localId, image_url: "", caption: "", preview_url: preview }],
+      media_blocks: [...current.media_blocks, { local_id: localId, image_url: "", caption: "", image_size: "large", image_position: "center", caption_position: "bottom", preview_url: preview }],
     }));
 
     try {
@@ -141,7 +141,7 @@ export default function PublicationManagement() {
     try {
       const payload = {
         ...form,
-        media_blocks: form.media_blocks.filter((block) => block.image_url).map(({ image_url, caption }) => ({ image_url, caption })),
+        media_blocks: form.media_blocks.filter((block) => block.image_url).map(({ image_url, caption, image_size, image_position, caption_position }) => ({ image_url, caption, image_size, image_position, caption_position })),
       };
       delete payload.cover_preview;
       if (isSuperAdmin && !editing) {
@@ -194,7 +194,7 @@ export default function PublicationManagement() {
             <div className="publication-media-editor-head"><strong>Photo {index + 1}</strong><button type="button" className="danger" onClick={() => removeBlock(block.local_id)}>Retirer</button></div>
             {block.preview_url && <img className="publication-media-preview" src={block.preview_url} alt={"Aperçu photo " + (index + 1)} />}
             {uploading.includes(block.local_id) && <small className="publication-uploading">Importation de la photo…</small>}
-            <label>Texte associé à cette photo<textarea rows="3" value={block.caption || ""} onChange={(e) => updateBlock(block.local_id, "caption", e.target.value)} placeholder="Décrivez cette photo ou ajoutez une explication…" /></label>
+            <div className="publication-layout-controls"><label>Taille de la photo<select value={block.image_size || "large"} onChange={(e) => updateBlock(block.local_id, "image_size", e.target.value)}><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option><option value="full">Pleine largeur</option></select></label><label>Position de la photo<select value={block.image_position || "center"} onChange={(e) => updateBlock(block.local_id, "image_position", e.target.value)}><option value="left">À gauche</option><option value="center">Centrée</option><option value="right">À droite</option></select></label><label>Position du texte / légende<select value={block.caption_position || "bottom"} onChange={(e) => updateBlock(block.local_id, "caption_position", e.target.value)}><option value="left">À gauche de la photo</option><option value="right">À droite de la photo</option><option value="top">Au-dessus de la photo</option><option value="bottom">En dessous de la photo</option></select></label></div><label>Texte associé à cette photo<textarea rows="3" value={block.caption || ""} onChange={(e) => updateBlock(block.local_id, "caption", e.target.value)} placeholder="Décrivez cette photo ou ajoutez une explication…" /></label>
           </section>
         ))}
         <div className="publication-form-row"><label>Catégorie<input maxLength="80" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Actualité, annonce…" /></label><label>Statut<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="draft">Brouillon</option><option value="published">Publier maintenant</option><option value="archived">Archiver</option></select></label></div>
