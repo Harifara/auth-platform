@@ -64,7 +64,10 @@ export default function AppLayout() {
     { to: "/", label: "Tableau de bord", icon: "▦", end: true },
     { to: "/profile", label: "Mon profil", icon: "◉" },
     ...(approved
-      ? [{ to: "/activity", label: "Mon activité", icon: "◷" }]
+      ? [
+          { to: "/activity", label: "Mon activité", icon: "◷" },
+          { to: "/stock", label: "Gestion de stock", icon: "▦" },
+        ]
       : []),
     ...(approved && isAdmin
       ? [{ to: "/audit", label: "Journal d'audit", icon: "▤" }]

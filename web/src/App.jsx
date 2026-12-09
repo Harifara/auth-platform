@@ -10,6 +10,7 @@ import ResetPassword from "./pages/ResetPassword.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import Activity from "./pages/Activity.jsx";
 import AuditLog from "./pages/AuditLog.jsx";
+import StockManagement from "./pages/StockManagement.jsx";
 
 function Private() {
   const { user, loading } = useAuth();
@@ -46,6 +47,7 @@ export default function App() {
 
         <Route element={<ApprovedOnly />}>
           <Route path="/activity" element={<Activity />} />
+          <Route path="/stock" element={<StockManagement />} />
 
           <Route element={<AdminOnly />}>
             <Route path="/audit" element={<AuditLog />} />

@@ -119,6 +119,16 @@ export default function Dashboard() {
 
           {approved && (
             <article className="info-card">
+              <span className="info-icon" aria-hidden="true">▦</span>
+              <span className="info-label">Gestion métier</span>
+              <strong>Gestion de stock</strong>
+              <small>Organisations, produits, entrepôts et inventaires.</small>
+              <Link to="/stock" className="text-link">Ouvrir la gestion de stock <span aria-hidden="true">→</span></Link>
+            </article>
+          )}
+
+          {approved && (
+            <article className="info-card">
               <span className="info-icon" aria-hidden="true">◷</span>
               <span className="info-label">Sécurité</span>
               <strong>Historique d'activité</strong>
