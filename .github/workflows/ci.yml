@@ -66,6 +66,7 @@ jobs:
           cache-dependency-path: auth-app-base/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: npx expo export --platform android
 
   web:
     runs-on: ubuntu-latest
