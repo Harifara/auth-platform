@@ -1,36 +1,50 @@
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../api.js";
+import { api, stockRootApi } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
 import { useNotification } from "../NotificationContext.jsx";
 
-const EMPTY = { organization_name: "", title: "", excerpt: "", content: "", image_url: "", category: "", status: "draft" };
+const EMPTY = { organization_id: "", organization_name: "", title: "", excerpt: "", content: "", image_url: "", category: "", status: "draft" };
 
 export default function PublicationManagement() {
   const { user } = useAuth();
   const { notify } = useNotification();
   const [items, setItems] = useState([]);
+  const [organizations, setOrganizations] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const isSuperAdmin = Boolean(user?.is_superuser);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api("/publications/manage/");
+      const [data, orgData] = await Promise.all([
+        api("/publications/manage/"),
+        stockRootApi(isSuperAdmin ? "/api/organizations/admin/all/" : "/api/organizations/").catch(() => ({ results: [] })),
+      ]);
       setItems(Array.isArray(data) ? data : data.results || []);
+      const orgs = Array.isArray(orgData) ? orgData : orgData.results || [];
+      setOrganizations(orgs);
+      if (!isSuperAdmin && orgs[0]) {
+        setForm((current) => current.organization_name ? current : { ...current, organization_id: orgs[0].id, organization_name: orgs[0].name });
+      }
     } catch (error) {
       notify({ type: "error", title: "Chargement impossible", message: error.message });
     } finally { setLoading(false); }
-  }, [notify]);
+  }, [notify, isSuperAdmin]);
 
   useEffect(() => { load(); }, [load]);
 
-  const reset = () => { setForm({ ...EMPTY, organization_name: user?.organization_name || "" }); setEditing(""); };
+  const reset = () => {
+    const own = organizations[0];
+    setForm({ ...EMPTY, organization_id: own?.id || "", organization_name: own?.name || "" });
+    setEditing("");
+  };
 
   const edit = (item) => {
     setEditing(item.id);
-    setForm({ organization_name: item.organization_name, title: item.title, excerpt: item.excerpt || "", content: item.content, image_url: item.image_url || "", category: item.category || "", status: item.status });
+    setForm({ organization_id: item.organization_id, organization_name: item.organization_name, title: item.title, excerpt: item.excerpt || "", content: item.content, image_url: item.image_url || "", category: item.category || "", status: item.status });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -39,10 +53,9 @@ export default function PublicationManagement() {
     setSaving(true);
     try {
       const payload = { ...form };
-      if (user?.is_superuser && !editing) {
-        const org = window.prompt("Identifiant UUID de l'organisation à associer à cette publication :");
-        if (!org) { setSaving(false); return; }
-        payload.organization_id = org.trim();
+      if (isSuperAdmin && !editing) {
+        if (!payload.organization_id) throw new Error("Sélectionnez une organisation.");
+        payload.organization_name = organizations.find((org) => org.id === payload.organization_id)?.name || payload.organization_name;
       }
       await api(editing ? "/publications/manage/" + editing + "/" : "/publications/manage/", { method: editing ? "PATCH" : "POST", body: payload });
       notify({ type: "success", title: editing ? "Publication mise à jour" : "Publication enregistrée", message: form.status === "published" ? "La publication est visible sur la page d'accueil publique." : "Le contenu est enregistré en brouillon." });
@@ -70,14 +83,14 @@ export default function PublicationManagement() {
       <header className="page-header"><div><span className="page-eyebrow">SERVICE PUBLICATION</span><h1>Gestion des publications</h1><p>Créez et gérez les contenus publics de votre organisation.</p></div><span className="profile-tag approved">{items.length} contenu(s)</span></header>
       <form className="panel publication-form" onSubmit={save}>
         <div className="publication-form-heading"><div><h2>{editing ? "Modifier la publication" : "Nouvelle publication"}</h2><p>Les brouillons restent privés. Seuls les contenus publiés apparaissent sur la page d'accueil.</p></div>{editing && <button type="button" className="secondary" onClick={reset}>Annuler</button>}</div>
-        <label>Nom de l'organisation<input required maxLength="180" value={form.organization_name} onChange={(e) => setForm({ ...form, organization_name: e.target.value })} placeholder="Nom affiché publiquement" /></label>
+        {isSuperAdmin ? <label>Organisation<select required disabled={Boolean(editing)} value={form.organization_id} onChange={(e) => { const org = organizations.find((item) => item.id === e.target.value); setForm({ ...form, organization_id: e.target.value, organization_name: org?.name || "" }); }}><option value="">Sélectionner une organisation</option>{organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}</select></label> : <label>Organisation<input readOnly value={form.organization_name || "Organisation attribuée à votre compte"} /></label>}
         <label>Titre<input required maxLength="180" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Titre de la publication" /></label>
         <label>Résumé<textarea rows="2" maxLength="320" value={form.excerpt} onChange={(e) => setForm({ ...form, excerpt: e.target.value })} placeholder="Résumé court visible dans la liste" /></label>
         <label>Contenu<textarea required rows="7" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="Rédigez votre publication…" /></label>
         <div className="publication-form-row"><label>Catégorie<input maxLength="80" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Actualité, annonce…" /></label><label>URL de l'image<input type="url" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://…" /></label><label>Statut<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="draft">Brouillon</option><option value="published">Publier maintenant</option><option value="archived">Archiver</option></select></label></div>
-        <div className="publication-form-actions"><span>Organisation : {user?.organization_id || "Sélection superadmin"}</span><button className="primary" disabled={saving}>{saving ? "Enregistrement…" : editing ? "Enregistrer les modifications" : "Enregistrer la publication"}</button></div>
+        <div className="publication-form-actions"><span>{isSuperAdmin ? "Gestion multi-organisations" : "Espace de votre organisation uniquement"}</span><button className="primary" disabled={saving || (!form.organization_name && !isSuperAdmin)}>{saving ? "Enregistrement…" : editing ? "Enregistrer les modifications" : "Enregistrer la publication"}</button></div>
       </form>
-      <section className="panel publication-list-panel"><div className="publication-list-heading"><div><h2>Contenus de l'organisation</h2><p>La liste est limitée à votre organisation.</p></div><button type="button" className="secondary" onClick={load}>Actualiser</button></div>
+      <section className="panel publication-list-panel"><div className="publication-list-heading"><div><h2>{isSuperAdmin ? "Toutes les publications" : "Contenus de l'organisation"}</h2><p>{isSuperAdmin ? "Vue centrale de toutes les organisations." : "La liste est limitée à votre organisation."}</p></div><button type="button" className="secondary" onClick={load}>Actualiser</button></div>
         {loading ? <p className="center">Chargement…</p> : !items.length ? <div className="public-empty"><h3>Aucun contenu enregistré</h3><p>Créez votre première publication avec le formulaire ci-dessus.</p></div> : <div className="publication-admin-list">{items.map((item) => <article className="publication-admin-item" key={item.id}><div><span className={"publication-status status-" + item.status}>{statusLabel[item.status]}</span><h3>{item.title}</h3><p>{item.organization_name} · {item.category || "Sans catégorie"}</p><small>Mis à jour le {new Date(item.updated_at).toLocaleDateString("fr-FR")}</small></div><div className="publication-item-actions"><button type="button" className="secondary" onClick={() => edit(item)}>Modifier</button><button type="button" className="danger" onClick={() => remove(item)}>Supprimer</button></div></article>)}</div>}
       </section>
     </div>
