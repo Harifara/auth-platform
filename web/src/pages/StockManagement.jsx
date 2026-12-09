@@ -88,7 +88,7 @@ export default function StockManagement() {
     try {
       const [p, c, u, w, i, m, b] = await Promise.all([
         stockApi("/products/"), stockApi("/categories/"), stockApi("/units/"),
-        stockApi("/warehouses/"), stockApi("/inventory/"), stockApi("/movements/"), stockApi("/batches/"),
+        stockApi("/warehouses/"), stockApi("/inventory/"), stockApi("/movements/"), stockApi("/batches/?page_size=500"),
       ]);
       setProducts(rows(p)); setCategories(rows(c)); setUnits(rows(u));
       setWarehouses(rows(w)); setInventory(rows(i)); setMovements(rows(m)); setBatches(rows(b));
@@ -262,7 +262,7 @@ export default function StockManagement() {
               <input type="number" min="0" step="0.01" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder="Prix d’achat" />
               <input type="number" min="0" step="0.01" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} placeholder="Prix de vente" />
               <button disabled={busy} onClick={createProduct}>{editingProductId ? "Enregistrer les modifications" : "Enregistrer le produit"}</button>
-              {editingProductId && <button className="secondary" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice("0"); setSalePrice("0"); setProductCategory(""); }}>Annuler</button>}
+              {editingProductId && <button className="secondary" onClick={() => { setEditingProductId(""); setProductName(""); setProductSku(""); setMinimumStock("0"); setPurchasePrice("0"); setSalePrice("0"); setProductCategory(""); setProductType("durable"); setTrackExpiry(false); }}>Annuler</button>}
             </div></section>
             <section className="stock-panel"><h2>Catégories et unités</h2><div className="stock-form-grid">
               <input value={categoryName} onChange={(e) => setCategoryName(e.target.value)} placeholder="Nouvelle catégorie" />
