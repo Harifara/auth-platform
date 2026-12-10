@@ -27,11 +27,11 @@ export function Button({ label, onPress, disabled, secondary }: { label: string;
 }
 
 const s = StyleSheet.create({
-  screen: { flexGrow: 1, justifyContent: "center", padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: "700", marginBottom: 8 },
+  screen: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 30, gap: 15, backgroundColor: "#f7faf7" },
+  title: { fontSize: 28, fontWeight: "800", marginBottom: 6, color: "#12351e", textAlign: "center" },
   error: { color: "#b91c1c" },
-  input: { borderWidth: 1, borderColor: "#d1d5db", borderRadius: 10, padding: 12, fontSize: 16, backgroundColor: "#fff", color: "#111827" },
-  btn: { backgroundColor: "#2563eb", padding: 14, borderRadius: 10, alignItems: "center" },
-  btnSecondary: { backgroundColor: "#e5e7eb" },
+  input: { borderWidth: 1, borderColor: "#dce8de", borderRadius: 14, paddingHorizontal: 15, paddingVertical: 14, fontSize: 15, backgroundColor: "#fff", color: "#111827", minHeight: 52 },
+  btn: { backgroundColor: "#15803d", padding: 15, borderRadius: 14, alignItems: "center", minHeight: 52, justifyContent: "center" },
+  btnSecondary: { backgroundColor: "#e8f2e9" },
   btnText: { color: "#fff", fontSize: 16, fontWeight: "600" },
 });
