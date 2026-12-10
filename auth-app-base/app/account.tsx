@@ -14,8 +14,8 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { Screen } from "../lib/ui";
 
-const GREEN = "#14532D";
-const DARK_GREEN = "#0B3017";
+const GREEN = "#15803D";
+const DARK_GREEN = "#14532D";
 
 const ROLE_LABELS: Record<string, string> = {
   user: "Utilisateur",
@@ -292,11 +292,11 @@ export default function Account() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    gap: 15,
+    gap: 13,
   },
   header: {
     backgroundColor: DARK_GREEN,
-    borderRadius: 17,
+    borderRadius: 18,
     padding: 15,
     flexDirection: "row",
     alignItems: "center",
@@ -329,18 +329,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   scrollContent: {
-    paddingBottom: 24,
-    gap: 17,
+    paddingBottom: 22,
+    gap: 14,
   },
   profileHeader: {
     alignItems: "center",
-    paddingVertical: 19,
-    gap: 8,
+    paddingVertical: 14,
+    gap: 7,
   },
   avatar: {
-    width: 104,
-    height: 104,
-    borderRadius: 36,
+    width: 88,
+    height: 88,
+    borderRadius: 30,
     backgroundColor: "#dcfce7",
     borderWidth: 4,
     borderColor: "#ffffff",
@@ -389,9 +389,9 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: "#ffffff",
-    borderRadius: 18,
+    borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#e5eee7",
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 13,
-    paddingVertical: 14,
+    paddingVertical: 11,
     borderTopWidth: 1,
     borderTopColor: "#f1f5f9",
   },
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     width: 39,
     height: 39,
     borderRadius: 13,
-    backgroundColor: "#ecfdf3",
+    backgroundColor: "#ebfaea",
     alignItems: "center",
     justifyContent: "center",
   },

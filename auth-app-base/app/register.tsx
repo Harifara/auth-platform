@@ -33,7 +33,7 @@ export default function Register() {
       <Input placeholder="Téléphone" keyboardType="phone-pad" value={form.phone} onChangeText={set("phone")} />
       <Input placeholder="Mot de passe (8 caractères min.)" secureTextEntry value={form.password} onChangeText={set("password")} />
       <Button label={busy ? "Création…" : "S'inscrire"} onPress={submit} disabled={busy || !form.email || !form.password} />
-      <Link href="/login" style={{ textAlign: "center", color: "#2563eb", marginTop: 8 }}>
+      <Link href="/login" style={{ textAlign: "center", color: "#15803d", marginTop: 8 }}>
         J'ai déjà un compte
       </Link>
     </Screen>

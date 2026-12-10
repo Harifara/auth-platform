@@ -27,8 +27,8 @@ type ActivityResponse = {
   results: Entry[];
 };
 
-const GREEN = "#14532D";
-const DARK_GREEN = "#0B3017";
+const GREEN = "#15803D";
+const DARK_GREEN = "#14532D";
 
 const STATUS: Record<
   string,
@@ -138,7 +138,7 @@ export default function Home() {
   const status = user?.account_status ?? "pending";
   const statusInfo = STATUS[status] ?? STATUS.pending;
   const isApproved = status === "approved";
-  const canUseStock = Boolean(user.is_superuser || user.service_code === "stock");
+  const canUseStock = Boolean(user?.is_superuser || user?.service_code === "stock");
 
   const loadActivity = useCallback(async () => {
     if (!user || !isApproved) {
@@ -524,15 +524,15 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 24,
+    gap: 14,
     paddingBottom: 24,
   },
 
   hero: {
     backgroundColor: DARK_GREEN,
     borderRadius: 22,
-    padding: 20,
-    gap: 24,
+    padding: 17,
+    gap: 15,
     overflow: "hidden",
   },
   heroTop: {
@@ -584,8 +584,8 @@ const styles = StyleSheet.create({
   },
   userName: {
     color: "#ffffff",
-    fontSize: 27,
-    lineHeight: 34,
+    fontSize: 24,
+    lineHeight: 30,
     fontWeight: "800",
   },
   welcomeDescription: {
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: "#0f172a",
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "800",
   },
   sectionSubtitle: {
@@ -648,9 +648,9 @@ const styles = StyleSheet.create({
   statusCard: {
     backgroundColor: "#ffffff",
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#e5eee7",
     borderRadius: 17,
-    padding: 16,
+    padding: 14,
     flexDirection: "row",
     alignItems: "center",
     gap: 13,
@@ -684,8 +684,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#e8eee9",
-    padding: 16,
+    borderColor: "#e5eee7",
+    padding: 14,
     gap: 15,
   },
   profileIdentity: {
@@ -766,10 +766,10 @@ const styles = StyleSheet.create({
 
   accountCard: {
     backgroundColor: "#ffffff",
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: "#dce9df",
-    padding: 17,
+    padding: 14,
     flexDirection: "row",
     alignItems: "center",
     gap: 13,
