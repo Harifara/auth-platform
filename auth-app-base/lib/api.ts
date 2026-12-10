@@ -1,6 +1,6 @@
 import { storage } from "./storage";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://10.0.2.2:8000/api/v1";
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || "https://ecart-auth-api.onrender.com/api/v1").replace(/\/$/, "");
 
 export class NetworkError extends Error {
   constructor() {
