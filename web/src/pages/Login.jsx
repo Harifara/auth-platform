@@ -96,6 +96,17 @@ export default function Login() {
           Consulter les publications de l’ECART
           <span aria-hidden="true">→</span>
         </Link>
+
+        <a
+          className="auth-publications-link auth-download-app-link"
+          href="https://github.com/Harifara/auth-platform/releases/latest/download/ECART.apk"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span aria-hidden="true">↓</span>
+          Télécharger l’application Android (APK)
+          <span aria-hidden="true">↗</span>
+        </a>
       </form>
     </AuthLayout>
   );
