@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - develop
+      - ui/mobile-stockpro-refresh
   workflow_dispatch:
 
 permissions:
@@ -83,7 +84,7 @@ jobs:
         with:
           tag_name: mobile-${{ github.run_number }}
           name: ECART Android optimized APK ${{ github.run_number }}
-          target_commitish: develop
+          target_commitish: ${{ github.sha }}
           files: |
             auth-app-base/dist/ECART.apk
             auth-app-base/dist/ECART-32bit.apk
