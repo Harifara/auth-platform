@@ -202,7 +202,7 @@ export default function AppLayout() {
           <div className="topbar-actions">
             <a
               className="android-download-link"
-              href="https://github.com/Harifara/auth-platform/releases/download/mobile-1/ECART.apk"
+              href="https://github.com/Harifara/auth-platform/releases/latest/download/ECART.apk"
               aria-label="Télécharger l'application Android ECART"
               title="Télécharger ECART pour Android"
             >
