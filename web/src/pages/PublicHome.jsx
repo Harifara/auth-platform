@@ -67,7 +67,12 @@ export default function PublicHome() {
           <a href="#actions">Nos actions</a>
           <a href="#contact">Contact</a>
         </nav>
-        <Link className="public-login-button" to="/login">Espace membre <span aria-hidden="true">→</span></Link>
+        <div className="public-nav-actions">
+          <a className="public-download-button" href="https://github.com/Harifara/auth-platform/releases/latest/download/ECART.apk" target="_blank" rel="noreferrer">
+            <span aria-hidden="true">↓</span> Télécharger l’APK
+          </a>
+          <Link className="public-login-button" to="/login">Espace membre <span aria-hidden="true">→</span></Link>
+        </div>
       </header>
 
       <section className="public-latest-wrap" id="actualites" aria-label="Dernière publication">
