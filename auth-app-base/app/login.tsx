@@ -69,7 +69,7 @@ export default function Login() {
         style={{
           backgroundColor: online ? "#ecfdf5" : "#fff7ed",
           padding: 12,
-          borderRadius: 10,
+          borderRadius: 14,
           marginVertical: 12,
         }}
       >
@@ -111,7 +111,7 @@ export default function Login() {
         href="/register"
         style={{
           textAlign: "center",
-          color: "#2563eb",
+          color: "#15803d",
           marginTop: 16,
         }}
       >
