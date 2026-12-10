@@ -23,32 +23,34 @@ jobs:
           cache: npm
           cache-dependency-path: auth-app-base/package-lock.json
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install mobile dependencies
         working-directory: auth-app-base
         run: npm ci
 
-      - name: Install EAS CLI
-        run: npm install --global eas-cli
-
-      - name: Build Android APK with EAS
+      - name: Generate native Android project
         working-directory: auth-app-base
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: |
-          if [ -z "$EXPO_TOKEN" ]; then
-            echo "Missing GitHub Actions secret EXPO_TOKEN."
-            exit 1
-          fi
-          eas build --platform android --profile preview --non-interactive --wait
+        run: npx expo prebuild --platform android --clean --non-interactive
 
-      - name: Download generated APK
+      - name: Build installable APK locally
+        working-directory: auth-app-base/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Prepare APK
         working-directory: auth-app-base
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           mkdir -p dist
-          eas build:download --latest --platform android --path ./dist/ECART.apk
-          test -s ./dist/ECART.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/ECART.apk
+          test -s dist/ECART.apk
 
       - name: Publish APK as a GitHub Release asset
         uses: softprops/action-gh-release@v2
