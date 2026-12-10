@@ -46,22 +46,44 @@ jobs:
         working-directory: auth-app-base
         run: npx expo prebuild --platform android --clean --non-interactive
 
-      - name: Build installable APK locally
+      - name: Enable Android release optimizations
         working-directory: auth-app-base/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          {
+            echo ""
+            echo "# ECART optimized release build"
+            echo "android.enableProguardInReleaseBuilds=true"
+            echo "android.enableShrinkResourcesInReleaseBuilds=true"
+          } >> gradle.properties
 
-      - name: Prepare APK
+      - name: Build optimized 64-bit release APK
+        working-directory: auth-app-base/android
+        run: |
+          ./gradlew --no-daemon --stacktrace assembleRelease -PreactNativeArchitectures=arm64-v8a
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/ECART.apk
+
+      - name: Build optimized 32-bit compatibility release APK
+        working-directory: auth-app-base/android
+        run: |
+          ./gradlew --no-daemon --stacktrace assembleRelease -PreactNativeArchitectures=armeabi-v7a
+          cp app/build/outputs/apk/release/app-release.apk ../dist/ECART-32bit.apk
+
+      - name: Verify and report APK sizes
         working-directory: auth-app-base
         run: |
-          mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/ECART.apk
           test -s dist/ECART.apk
+          test -s dist/ECART-32bit.apk
+          ls -lh dist/*.apk
+          sha256sum dist/*.apk
 
-      - name: Publish APK as a GitHub Release asset
+      - name: Publish optimized APKs as a GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mobile-${{ github.run_number }}
-          name: ECART Android APK ${{ github.run_number }}
+          name: ECART Android optimized APK ${{ github.run_number }}
           target_commitish: develop
-          files: auth-app-base/dist/ECART.apk
+          files: |
+            auth-app-base/dist/ECART.apk
+            auth-app-base/dist/ECART-32bit.apk
           generate_release_notes: true
