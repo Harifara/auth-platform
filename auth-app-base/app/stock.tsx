@@ -382,6 +382,7 @@ export default function StockScreen() {
                   <View style={styles.stat}><Text style={styles.statValue}>{products.length}</Text><Text style={styles.statLabel}>Produits</Text></View>
                   <View style={styles.stat}><Text style={styles.statValue}>{warehouses.length}</Text><Text style={styles.statLabel}>Entrepôts</Text></View>
                   <View style={styles.stat}><Text style={styles.statValue}>{inventory.length}</Text><Text style={styles.statLabel}>Lignes de stock</Text></View>
+                  <View style={[styles.stat, styles.statAlert]}><Text style={[styles.statValue, styles.statAlertValue]}>{lowStockCount}</Text><Text style={styles.statLabel}>Alertes</Text></View>
                 </View>
                 <View style={styles.warningCard}>
                   <Text style={styles.warningValue}>{lowStockCount}</Text>
@@ -511,29 +512,31 @@ export default function StockScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 16, paddingBottom: 28 },
-  header: { backgroundColor: "#0b3017", borderRadius: 20, padding: 20, gap: 8 },
+  container: { gap: 18, paddingBottom: 30 },
+  header: { backgroundColor: "#14532d", borderRadius: 23, padding: 21, gap: 10 },
   back: { color: "#bbf7d0", fontWeight: "700" },
   brand: { color: "#86efac", fontSize: 11, fontWeight: "800", letterSpacing: 2 },
   heading: { color: "#fff", fontSize: 24, fontWeight: "900" },
   subtitle: { color: "#d1fae5", fontSize: 13 },
-  panel: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#e2e8f0", padding: 16, gap: 10 },
+  panel: { backgroundColor: "#fff", borderRadius: 20, borderWidth: 1, borderColor: "#e5eee7", padding: 17, gap: 12 },
   label: { color: "#64748b", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   orgList: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   orgChip: { borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8 },
-  orgChipActive: { backgroundColor: "#14532d", borderColor: "#14532d" },
+  orgChipActive: { backgroundColor: "#15803d", borderColor: "#15803d" },
   orgChipText: { color: "#334155", fontSize: 12, fontWeight: "700" },
   orgChipTextActive: { color: "#fff" },
   tabs: { gap: 8, paddingVertical: 2 },
-  tab: { borderRadius: 18, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: "#e2e8f0" },
-  tabActive: { backgroundColor: "#14532d" },
+  tab: { borderRadius: 18, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: "#f1f5f9" },
+  tabActive: { backgroundColor: "#15803d" },
   tabText: { color: "#334155", fontWeight: "700", fontSize: 12 },
   tabTextActive: { color: "#fff" },
-  section: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#e2e8f0", padding: 16, gap: 12 },
+  section: { backgroundColor: "#fff", borderRadius: 20, borderWidth: 1, borderColor: "#e5eee7", padding: 17, gap: 13 },
   sectionTitle: { color: "#0f172a", fontSize: 17, fontWeight: "900", marginTop: 4 },
-  stats: { flexDirection: "row", gap: 8 },
-  stat: { flex: 1, backgroundColor: "#f0fdf4", borderRadius: 12, padding: 12, alignItems: "center" },
-  statValue: { color: "#14532d", fontSize: 24, fontWeight: "900" },
+  stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  stat: { flexGrow: 1, flexBasis: "46%", backgroundColor: "#ebfaea", borderRadius: 14, padding: 13, alignItems: "flex-start", gap: 4 },
+  statValue: { color: "#14532d", fontSize: 25, fontWeight: "900" },
+  statAlert: { backgroundColor: "#fff7ed" },
+  statAlertValue: { color: "#c2410c" },
   statLabel: { color: "#64748b", fontSize: 10, fontWeight: "700" },
   warningCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#fffbeb", borderRadius: 12, padding: 14 },
   warningValue: { color: "#b45309", fontSize: 25, fontWeight: "900" },
@@ -542,7 +545,7 @@ const styles = StyleSheet.create({
   itemDetail: { color: "#64748b", fontSize: 11, marginTop: 4 },
   itemArrow: { color: "#166534", fontSize: 24 },
   input: { borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 11, paddingHorizontal: 12, paddingVertical: 11, color: "#0f172a", backgroundColor: "#fff" },
-  button: { backgroundColor: "#166534", borderRadius: 11, padding: 13, alignItems: "center" },
+  button: { backgroundColor: "#166534", borderRadius: 13, padding: 14, alignItems: "center" },
   secondaryButton: { backgroundColor: "#e2e8f0" },
   buttonText: { color: "#fff", fontSize: 13, fontWeight: "800" },
   secondaryButtonText: { color: "#1e293b" },
