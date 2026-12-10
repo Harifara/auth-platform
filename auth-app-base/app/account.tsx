@@ -14,8 +14,8 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { Screen } from "../lib/ui";
 
-const GREEN = "#14532D";
-const DARK_GREEN = "#0B3017";
+const GREEN = "#15803D";
+const DARK_GREEN = "#14532D";
 
 const ROLE_LABELS: Record<string, string> = {
   user: "Utilisateur",
@@ -296,8 +296,8 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: DARK_GREEN,
-    borderRadius: 17,
-    padding: 15,
+    borderRadius: 20,
+    padding: 17,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -389,9 +389,9 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: "#ffffff",
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#e5eee7",
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     width: 39,
     height: 39,
     borderRadius: 13,
-    backgroundColor: "#ecfdf3",
+    backgroundColor: "#ebfaea",
     alignItems: "center",
     justifyContent: "center",
   },
