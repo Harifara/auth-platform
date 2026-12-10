@@ -524,15 +524,15 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 19,
-    paddingBottom: 28,
+    gap: 14,
+    paddingBottom: 24,
   },
 
   hero: {
     backgroundColor: DARK_GREEN,
-    borderRadius: 24,
-    padding: 21,
-    gap: 22,
+    borderRadius: 22,
+    padding: 17,
+    gap: 15,
     overflow: "hidden",
   },
   heroTop: {
@@ -584,8 +584,8 @@ const styles = StyleSheet.create({
   },
   userName: {
     color: "#ffffff",
-    fontSize: 27,
-    lineHeight: 34,
+    fontSize: 24,
+    lineHeight: 30,
     fontWeight: "800",
   },
   welcomeDescription: {
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: "#0f172a",
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "800",
   },
   sectionSubtitle: {
@@ -649,8 +649,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
     borderWidth: 1,
     borderColor: "#e5eee7",
-    borderRadius: 20,
-    padding: 17,
+    borderRadius: 17,
+    padding: 14,
     flexDirection: "row",
     alignItems: "center",
     gap: 13,
@@ -682,10 +682,10 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: "#ffffff",
-    borderRadius: 20,
+    borderRadius: 17,
     borderWidth: 1,
     borderColor: "#e5eee7",
-    padding: 16,
+    padding: 14,
     gap: 15,
   },
   profileIdentity: {
@@ -766,10 +766,10 @@ const styles = StyleSheet.create({
 
   accountCard: {
     backgroundColor: "#ffffff",
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: "#dce9df",
-    padding: 17,
+    padding: 14,
     flexDirection: "row",
     alignItems: "center",
     gap: 13,
