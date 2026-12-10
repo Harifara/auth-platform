@@ -138,7 +138,7 @@ export default function Home() {
   const status = user?.account_status ?? "pending";
   const statusInfo = STATUS[status] ?? STATUS.pending;
   const isApproved = status === "approved";
-  const canUseStock = Boolean(user.is_superuser || user.service_code === "stock");
+  const canUseStock = Boolean(user?.is_superuser || user?.service_code === "stock");
 
   const loadActivity = useCallback(async () => {
     if (!user || !isApproved) {
