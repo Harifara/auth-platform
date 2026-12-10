@@ -27,8 +27,8 @@ type ActivityResponse = {
   results: Entry[];
 };
 
-const GREEN = "#14532D";
-const DARK_GREEN = "#0B3017";
+const GREEN = "#15803D";
+const DARK_GREEN = "#14532D";
 
 const STATUS: Record<
   string,
@@ -524,15 +524,15 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 24,
-    paddingBottom: 24,
+    gap: 19,
+    paddingBottom: 28,
   },
 
   hero: {
     backgroundColor: DARK_GREEN,
-    borderRadius: 22,
-    padding: 20,
-    gap: 24,
+    borderRadius: 24,
+    padding: 21,
+    gap: 22,
     overflow: "hidden",
   },
   heroTop: {
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: "#0f172a",
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "800",
   },
   sectionSubtitle: {
@@ -648,9 +648,9 @@ const styles = StyleSheet.create({
   statusCard: {
     backgroundColor: "#ffffff",
     borderWidth: 1,
-    borderColor: "#e2e8f0",
-    borderRadius: 17,
-    padding: 16,
+    borderColor: "#e5eee7",
+    borderRadius: 20,
+    padding: 17,
     flexDirection: "row",
     alignItems: "center",
     gap: 13,
@@ -682,9 +682,9 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: "#ffffff",
-    borderRadius: 17,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#e8eee9",
+    borderColor: "#e5eee7",
     padding: 16,
     gap: 15,
   },
